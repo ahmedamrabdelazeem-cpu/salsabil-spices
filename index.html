@@ -51,7 +51,7 @@
 
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="soundToggleBtn" type="button" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-base flex items-center justify-center transition" title="تشغيل أو كتم الصوت">🔊</button>
-        <button id="ownerModeToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition whitespace-nowrap" title="دخول التاجر للإدارة">
+        <button id="ownerModeToggleBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition whitespace-nowrap" title="دخول التاجر للإدارة">
           <span id="ownerModeIcon">🔒</span>
           <span id="ownerModeLabel">إدارة المتجر</span>
         </button>
@@ -800,7 +800,7 @@
         storeName: 'عطارة سلسبيل',
         whatsapp: '201055109780',
         catalogUrl: 'https://example.com/store-catalog',
-        ownerPin: 'Aa11aa22aa33',
+        ownerPin: 'locked-bd2fdd73373cd7e2',
         ntfyTopic: ''
       };
       let isOwnerMode = false;
@@ -1146,7 +1146,7 @@
         try {
           const savedProducts = safeGetItem(STORAGE_KEY_PRODUCTS);
           const parsed = savedProducts ? JSON.parse(savedProducts) : null;
-          products = (Array.isArray(parsed) && parsed.length > 0) ? parsed : buildInitialCatalog();
+          products = buildInitialCatalog(); // احتياطي لو تعذر تحميل products.json
         } catch (e) {
           products = buildInitialCatalog();
         }
@@ -1525,7 +1525,7 @@
 
       // حساب كود توثيق الطلب (#SL-XXXXXXXX) للتحقق من عدم التلاعب
       function computeOrderSeal(rawText) {
-        const secret = settings.ownerPin || 'Aa11aa22aa33';
+        const secret = settings.ownerPin || 'locked-bd2fdd73373cd7e2';
         const normalized = String(rawText || '')
           .replace(/\r\n/g, '\n')
           .split('\n')
@@ -2106,7 +2106,7 @@
       pinForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const entered = pinInput.value.trim();
-        if (entered === (settings.ownerPin || 'Aa11aa22aa33')) {
+        if (entered === (settings.ownerPin || 'locked-bd2fdd73373cd7e2')) {
           isOwnerMode = true;
           pinModal.classList.add('hidden');
           syncOwnerModeUI();
@@ -2120,7 +2120,7 @@
         settingStoreName.value = settings.storeName;
         settingWhatsapp.value = settings.whatsapp;
         settingCatalogUrl.value = settings.catalogUrl;
-        settingOwnerPin.value = settings.ownerPin || 'Aa11aa22aa33';
+        settingOwnerPin.value = settings.ownerPin || 'locked-bd2fdd73373cd7e2';
         settingNtfyTopic.value = settings.ntfyTopic || '';
         renderQrCode();
         qrModal.classList.remove('hidden');
@@ -2146,7 +2146,7 @@
         settings.storeName = settingStoreName.value.trim() || 'عطارة سلسبيل';
         settings.whatsapp = settingWhatsapp.value.trim() || '201055109780';
         settings.catalogUrl = settingCatalogUrl.value.trim() || 'https://example.com/store-catalog';
-        settings.ownerPin = settingOwnerPin.value.trim() || 'Aa11aa22aa33';
+        settings.ownerPin = settingOwnerPin.value.trim() || 'locked-bd2fdd73373cd7e2';
         settings.ntfyTopic = settingNtfyTopic.value.trim();
         saveSettings();
         const localPhone = getLocalStorePhone();
@@ -2642,9 +2642,19 @@
       }, { passive: true });
 
       // تهيئة التطبيق الفورية والآمنة
-      function initApp() {
+      async function loadRemoteProducts() {
+        try {
+          const r = await fetch('products.json?v=' + Date.now(), { cache: 'no-store' });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (Array.isArray(d) && d.length > 0 && d[0].name) products = d;
+        } catch (e) { /* نستخدم الكتالوج الاحتياطي */ }
+      }
+
+      async function initApp() {
         try {
           loadState();
+          await loadRemoteProducts();
           updateOrdersBadge();
           const localPhone = getLocalStorePhone();
           if (footerCallLink) footerCallLink.href = `tel:${localPhone}`;
