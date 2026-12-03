@@ -28,8 +28,10 @@
     "name": "سكر أبيض ناعم",
     "category": "البقالة",
     "unit": "1 كجم",
-    "price": 35,
-    "featured": true
+    "price": 100,
+    "featured": true,
+    "byAmount": false,
+    "image": ""
   },
   {
     "id": 5,

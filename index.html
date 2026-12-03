@@ -574,6 +574,36 @@
     </div>
   </div>
 
+  
+  <!-- رسالة شكر بعد إرسال الطلب -->
+  <div id="thankYouModal" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl shadow-2xl text-center">
+      <div class="bg-gradient-to-b from-emerald-600 to-emerald-700 text-white px-6 pt-8 pb-6 rounded-t-3xl">
+        <div class="mx-auto w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-4xl mb-3">✓</div>
+        <h2 id="tyTitle" class="text-xl sm:text-2xl font-extrabold leading-snug"></h2>
+        <p class="text-emerald-50 text-sm mt-2">استلمنا طلبك وهنتواصل معاك في أقرب وقت 🌿</p>
+      </div>
+      <div class="px-5 pt-5 pb-2 text-right">
+        <div class="text-slate-500 text-xs font-bold mb-2">تفاصيل طلبك</div>
+        <div id="tyCustomer" class="text-sm text-slate-700 mb-3"></div>
+        <div id="tyItems" class="text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-2xl p-3 whitespace-pre-line leading-7"></div>
+        <div class="mt-3 text-sm text-slate-600 space-y-1">
+          <div class="flex justify-between"><span>قيمة الأصناف</span><span id="tySubtotal" class="font-bold"></span></div>
+          <div class="flex justify-between"><span>التوصيل</span><span id="tyDelivery" class="font-bold"></span></div>
+        </div>
+        <div class="mt-3 flex justify-between items-center bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3">
+          <span class="font-extrabold text-emerald-800">الإجمالي</span>
+          <span id="tyTotal" class="font-extrabold text-emerald-700 text-lg"></span>
+        </div>
+        <a id="tyWaFallback" href="#" target="_blank" rel="noopener noreferrer" class="block mt-3 text-xs text-slate-500 underline text-center">لو واتساب ما فتحش تلقائياً اضغط هنا لإرسال الطلب</a>
+      </div>
+      <div class="px-5 pb-5 pt-3 flex gap-2">
+        <button id="tyContinueBtn" type="button" class="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">🛍️ تابع التسوق</button>
+        <button id="tyExitBtn" type="button" class="flex-1 py-3 rounded-2xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-extrabold text-sm transition">خروج</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const STORAGE_KEY_PRODUCTS = 'store_catalog_products_v5';
@@ -1202,20 +1232,26 @@
           }
         } catch (e) { /* تجاهل */ }
 
-        const topic = (settings.ntfyTopic || '').trim();
-        if (topic) {
-          try {
-            fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-              method: 'POST',
-              headers: {
-                'Title': `New Order - ${settings.storeName} (${orderObj.total} EGP)`,
-                'Priority': 'high',
-                'Tags': 'shopping_cart,money_with_wings'
-              },
-              body: `Customer: ${orderObj.customerName}\nPhone: ${orderObj.customerPhone}\nAddress: ${orderObj.customerAddress}\nTotal: ${orderObj.total} EGP\nItems:\n${orderObj.itemsBrief}`
-            }).catch(() => {});
-          } catch (e) { /* تجاهل */ }
-        }
+        sendNtfyOrder(orderObj);
+      }
+
+      // قناة إشعارات الموبايل (ntfy.sh) — ثابتة في الملف عشان تشتغل من أي جهاز عميل
+      const NTFY_TOPIC = 'salsabil-orders-5b3626ae20f8';
+
+      function sendNtfyOrder(orderObj) {
+        const topic = (NTFY_TOPIC || settings.ntfyTopic || '').trim();
+        if (!topic) return;
+        try {
+          fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+            method: 'POST',
+            headers: {
+              'Title': `New Order - ${orderObj.total} EGP`,
+              'Priority': 'urgent',
+              'Tags': 'shopping_cart,money_with_wings'
+            },
+            body: `${orderObj.customerName}\nالإجمالي: ${orderObj.total} ج.م\n${orderObj.itemsBrief}\n\nالتفاصيل الكاملة (الهاتف والعنوان) هتوصلك على واتساب.`
+          }).catch(() => {});
+        } catch (e) { /* تجاهل */ }
       }
 
       function escapeHtml(str) {
@@ -1676,6 +1712,29 @@
         return { waText, waUrl, localPhone, orderRecord };
       }
 
+      function showThankYou(order, waUrl) {
+        const name = (settings.storeName || 'عطارة سلسبيل');
+        document.getElementById('tyTitle').textContent = `سعداء بطلبك من ${name} 💚`;
+        document.getElementById('tyCustomer').textContent = `${order.customerName} — ${order.customerPhone}`;
+        document.getElementById('tyItems').textContent = order.itemsBrief;
+        document.getElementById('tySubtotal').textContent = `${order.subtotal} ج.م`;
+        document.getElementById('tyDelivery').textContent = `${order.deliveryFee} ج.م`;
+        document.getElementById('tyTotal').textContent = `${order.total} ج.م`;
+        document.getElementById('tyWaFallback').href = waUrl || '#';
+        document.getElementById('thankYouModal').classList.remove('hidden');
+      }
+
+      function closeThankYou(exitPage) {
+        document.getElementById('thankYouModal').classList.add('hidden');
+        cart = {};
+        updateCartSummary();
+        renderProducts();
+        cartModal.classList.add('hidden');
+        directWaBox.classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (exitPage) { try { window.close(); } catch (e) {} }
+      }
+
       function submitDirectOrder() {
         const prepared = prepareValidatedOrder();
         if (!prepared) return;
@@ -1683,6 +1742,7 @@
         orderSuccessHeadline.textContent = '🔔 تم إرسال الطلب المباشر وإطلاق الإشعار الفوري!';
         triggerShopifyNotification(prepared.orderRecord);
         showToast('تم إرسال الطلب بنجاح وإطلاق الإشعار الفوري!');
+        showThankYou(prepared.orderRecord, prepared.waUrl);
       }
 
       function sendOrderViaWhatsapp() {
@@ -1699,6 +1759,7 @@
         a.click();
         document.body.removeChild(a);
         showToast('تم تجهيز الطلب! لو لم يفتح واتساب تلقائياً اضغط الرابط الأخضر');
+        showThankYou(prepared.orderRecord, prepared.waUrl);
       }
 
       function shareOrderViaSystem() {
@@ -1714,6 +1775,8 @@
           copyTextWithFallback(prepared.waText);
           showToast('تم نسخ الطلب بالكامل — الصقه في أي تطبيق');
         }
+        sendNtfyOrder(prepared.orderRecord);
+        showThankYou(prepared.orderRecord, prepared.waUrl);
       }
 
       function copyTextWithFallback(text) {
@@ -2073,6 +2136,9 @@
         }
         copyTextWithFallback(text);
       });
+
+      document.getElementById('tyContinueBtn').addEventListener('click', () => closeThankYou(false));
+      document.getElementById('tyExitBtn').addEventListener('click', () => closeThankYou(true));
 
       clearCartBtn.addEventListener('click', () => {
         cart = {};
