@@ -184,7 +184,6 @@
         <div id="cartItemsList" class="space-y-2.5"></div>
 
         <div class="border-t border-slate-200 pt-3 space-y-1.5">
-          <div><p class="text-xs font-bold mb-1">طريقة الدفع</p><div class="grid grid-cols-3 gap-2"><label class="flex flex-col items-center gap-1 border border-slate-300 rounded-xl p-2 cursor-pointer has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50"><span class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">💵</span><span class="text-[11px] font-bold text-center">عند الاستلام</span><input type="radio" name="pay" value="عند الاستلام" checked></label><label class="flex flex-col items-center gap-1 border border-slate-300 rounded-xl p-2 cursor-pointer has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50"><span class="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center">📱</span><span class="text-[11px] font-bold text-center">فودافون كاش</span><input type="radio" name="pay" value="فودافون كاش" ></label><label class="flex flex-col items-center gap-1 border border-slate-300 rounded-xl p-2 cursor-pointer has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50"><span class="w-8 h-8 rounded-full bg-purple-700 flex items-center justify-center">⚡</span><span class="text-[11px] font-bold text-center">إنستاباي</span><input type="radio" name="pay" value="إنستاباي" ></label></div><p id="payNote" class="text-xs text-emerald-800 mt-1"></p></div>
           <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
             <span>قيمة الأصناف:</span>
             <span id="modalSubtotalDisplay">0 ج.م</span>
@@ -1599,7 +1598,7 @@
         lines.push(`📦 *قيمة الأصناف:* ${subtotal} ج.م`);
         lines.push(`🚚 *خدمة التوصيل:* ${DELIVERY_FEE} ج.م`);
         lines.push(`💰 *الإجمالي:* ${total} ج.م`);
-        lines.push(`💳 *طريقة الدفع:* ${getPayment()}`);
+        lines.push(`💳 *طريقة الدفع:* عند الاستلام`);
 
         const cname = customerNameInput.value.trim();
         const caddr = customerAddressInput.value.trim();
@@ -1664,8 +1663,14 @@
         const cPhone = customerPhoneInput.value.trim();
         const cNotes = customerNotesInput.value.trim();
 
-        recordCustomerOrder(cName, cAddr, cPhone, totalCheck);
-        saveAccountOrder(cPhone, totalCheck, entries);
+        // نفس الطلب (نفس الأصناف والبيانات) يتسجل مرة واحدة فقط
+        const orderSig = JSON.stringify([normalizePhone(cPhone), cName, cAddr, cNotes, entries.map(({ item, entry }) => [item.id, entry.type, entry.value])]);
+        const isRepeat = orderSig === safeGetItem('salsabeel_last_order');
+        if (!isRepeat) {
+          recordCustomerOrder(cName, cAddr, cPhone, totalCheck);
+          saveAccountOrder(cPhone, totalCheck, entries);
+          safeSetItem('salsabeel_last_order', orderSig);
+        }
 
         const waText = buildOrderText();
         const localPhone = getLocalStorePhone();
@@ -1693,8 +1698,10 @@
           status: 'new'
         };
 
-        ordersLog.unshift(orderRecord);
-        saveOrdersLog();
+        if (!isRepeat) {
+          ordersLog.unshift(orderRecord);
+          saveOrdersLog();
+        }
 
         directWaLink.href = waUrl;
         directCallLink.href = `tel:${localPhone}`;
@@ -1703,7 +1710,7 @@
         directWaBox.classList.remove('hidden');
         cartModal.classList.remove('hidden');
 
-        return { waText, waUrl, localPhone, orderRecord };
+        return { isRepeat, waText, waUrl, localPhone, orderRecord };
       }
 
       function submitDirectOrder() {
@@ -1711,7 +1718,7 @@
         if (!prepared) return;
 
         orderSuccessHeadline.textContent = '🔔 تم إرسال الطلب المباشر وإطلاق الإشعار الفوري!';
-        triggerShopifyNotification(prepared.orderRecord);
+        if (!prepared.isRepeat) triggerShopifyNotification(prepared.orderRecord);
         showToast('تم إرسال الطلب بنجاح وإطلاق الإشعار الفوري!');
       }
 
@@ -1720,7 +1727,7 @@
         if (!prepared) return;
 
         orderSuccessHeadline.textContent = '✅ تم تجهيز الطلب وتوثيقه! جاري فتح واتساب...';
-        triggerShopifyNotification(prepared.orderRecord);
+        if (!prepared.isRepeat) triggerShopifyNotification(prepared.orderRecord);
         const a = document.createElement('a');
         a.href = prepared.waUrl;
         a.target = '_blank';
@@ -2697,15 +2704,8 @@
       }
 
       const WEIGHTS = [[0.25, 'ربع'], [0.5, 'نص'], [1, 'كيلو']];
-      const VODAFONE_CASH_NUMBER = '01069784518';
-      const INSTAPAY_ID = '01069784518';
-      
       let currentAccount = null;
 
-      function getPayment() {
-        const r = document.querySelector('input[name="pay"]:checked');
-        return r ? r.value : 'عند الاستلام';
-      }
       function readJson(k, d) { try { return JSON.parse(safeGetItem(k)) || d; } catch (e) { return d; } }
       async function hashPass(phone, pass) {
         const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(phone + ':' + pass));
@@ -2757,12 +2757,6 @@
         document.getElementById('accLogin').onclick = () => accountSubmit(false);
         document.getElementById('accNew').onclick = () => accountSubmit(true);
         document.getElementById('shopNowBtn').onclick = () => productGrid.scrollIntoView({ behavior: 'smooth' });
-        document.addEventListener('change', (e) => {
-          if (e.target.name !== 'pay') return;
-          const v = e.target.value;
-          const num = v === 'فودافون كاش' ? VODAFONE_CASH_NUMBER : INSTAPAY_ID;
-          document.getElementById('payNote').textContent = v === 'عند الاستلام' ? '' : num ? 'حوّل على: ' + num + ' وابعت صورة التحويل على واتساب' : 'هنبعتلك بيانات التحويل على واتساب';
-        });
         productGrid.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-action="more"], [data-action="wt"]');
           if (!btn) return;
