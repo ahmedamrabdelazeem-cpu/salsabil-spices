@@ -1146,9 +1146,9 @@
         try {
           const savedProducts = safeGetItem(STORAGE_KEY_PRODUCTS);
           const parsed = savedProducts ? JSON.parse(savedProducts) : null;
-          products = (Array.isArray(parsed) && parsed.length > 0) ? parsed : buildInitialCatalog();
+          products = Array.isArray(parsed) ? parsed : [];
         } catch (e) {
-          products = buildInitialCatalog();
+          products = [];
         }
 
         try {
@@ -2651,7 +2651,7 @@
           // لا نطبّق الملف إلا إذا تغيّر، حتى لا تضيع تعديلات التاجر على جهازه
           if (text === safeGetItem('salsabeel_remote_products')) return;
           const list = JSON.parse(text);
-          if (!Array.isArray(list) || !list.length || !list[0].name) return;
+          if (!Array.isArray(list) || (list.length && !list[0].name)) return;
           products = list;
           saveProducts();
           safeSetItem('salsabeel_remote_products', text);
@@ -2676,7 +2676,7 @@
           renderProducts();
           updateCartSummary();
         } catch (err) {
-          products = buildInitialCatalog();
+          products = [];
           populateCategoryDropdown();
           renderCategories();
           renderProducts();
