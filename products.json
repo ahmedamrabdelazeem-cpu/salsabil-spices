@@ -4,8 +4,10 @@
     "name": "أرز مصري فاخر (الدرجة الأولى)",
     "category": "البقالة",
     "unit": "1 كجم",
-    "price": 26,
-    "featured": true
+    "price": 50000,
+    "featured": true,
+    "byAmount": false,
+    "image": ""
   },
   {
     "id": 2,
