@@ -1668,7 +1668,6 @@
         const isRepeat = orderSig === safeGetItem('salsabeel_last_order');
         if (!isRepeat) {
           recordCustomerOrder(cName, cAddr, cPhone, totalCheck);
-          saveAccountOrder(cPhone, totalCheck, entries);
           safeSetItem('salsabeel_last_order', orderSig);
         }
 
@@ -2711,53 +2710,69 @@
       }
 
       const WEIGHTS = [[0.25, 'ربع'], [0.5, 'نص'], [1, 'كيلو']];
-      let currentAccount = null;
 
       function readJson(k, d) { try { return JSON.parse(safeGetItem(k)) || d; } catch (e) { return d; } }
-      async function hashPass(phone, pass) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(phone + ':' + pass));
-        return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+      const getSession = () => readJson('salsabeel_cloud_session', null);
+      const setSession = (s) => safeSetItem('salsabeel_cloud_session', s ? JSON.stringify(s) : '');
+      async function authCall(path, body) {
+        const res = await fetch(SUPABASE_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const d = await res.json();
+        if (res.ok && d.access_token) {
+          setSession({ token: d.access_token, refresh: d.refresh_token, exp: Date.now() + (d.expires_in - 60) * 1000, id: d.user.id,
+            name: d.user.user_metadata.name || '', phone: d.user.user_metadata.phone || '' });
+        }
+        return { ok: res.ok && !!d.access_token, code: d.error_code || '' };
       }
-      function saveAccountOrder(phone, total, entries) {
-        const all = readJson('salsabeel_acct_orders', []);
-        all.push({ phone: normalizePhone(phone), month: getCurrentMonthKey(), total,
-          items: entries.map(({ item, entry }) => item.name + ' — ' + (entry.type === 'amount' ? (entry.label || entry.value + ' ج.م') : '× ' + entry.value)) });
-        safeSetItem('salsabeel_acct_orders', JSON.stringify(all));
+      async function freshSession() {
+        let s = getSession();
+        if (s && Date.now() > s.exp) {
+          const r = await authCall('token?grant_type=refresh_token', { refresh_token: s.refresh });
+          s = r.ok ? getSession() : null;
+        }
+        return s;
       }
-      function showAccount() {
+      async function showAccount() {
         const info = document.getElementById('accInfo');
-        document.getElementById('accForm').classList.toggle('hidden', !!currentAccount);
-        info.classList.toggle('hidden', !currentAccount);
-        if (!currentAccount) return;
-        const mine = readJson('salsabeel_acct_orders', []).filter((o) => o.phone === currentAccount && o.month === getCurrentMonthKey());
-        const sum = Math.round(mine.reduce((a, o) => a + o.total, 0) * 100) / 100;
-        info.innerHTML = `<p class="font-extrabold text-emerald-800">أهلاً ${escapeHtml(readJson('salsabeel_names', {})[currentAccount] || '')}</p><p class="font-bold">طلبات الشهر: ${mine.length} بإجمالي ${sum} ج.م</p><ul class="list-disc pr-5">${mine.flatMap((o) => o.items).map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul><p class="text-xs text-slate-500">السجل للطلبات المرسلة من هذا الجهاز فقط.</p><button id="accOut" type="button" class="text-xs underline">خروج</button>`;
-        document.getElementById('accOut').onclick = () => { currentAccount = null; safeSetItem('salsabeel_session', ''); showAccount(); };
+        const s = await freshSession().catch(() => null);
+        document.getElementById('accForm').classList.toggle('hidden', !!s);
+        info.classList.toggle('hidden', !s);
+        if (!s) return;
+        info.textContent = 'جاري تحميل طلباتك...';
+        let rows = null;
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?select=*&user_id=eq.${s.id}&order=created_at.desc&limit=100`, { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + s.token } });
+          if (res.ok) rows = await res.json();
+        } catch (e) {}
+        const labels = { new: 'جديد', confirmed: '✅ تم التأكيد', delivered: '📦 تم التسليم', cancelled: 'ملغي' };
+        const now = new Date();
+        const month = (rows || []).filter((o) => { const d = new Date(o.created_at); return o.status !== 'cancelled' && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+        const sum = Math.round(month.reduce((x, o) => x + Number(o.total), 0) * 100) / 100;
+        info.innerHTML = `<p class="font-extrabold text-emerald-800">أهلاً ${escapeHtml(s.name)}</p>` + (rows
+          ? `<p class="font-bold">مشتريات الشهر: ${month.length} طلب بإجمالي ${sum} ج.م</p>` + (rows.map((o) => `<div class="border border-slate-200 rounded-lg p-2"><div class="flex justify-between font-bold"><span>${new Date(o.created_at).toLocaleDateString('ar-EG')} — ${escapeHtml(String(o.total))} ج.م</span><span>${labels[o.status] || ''}</span></div><p class="text-xs">${escapeHtml(o.items.map((i) => i.name + ' (' + i.qty + ')').join('، '))}</p></div>`).join('') || '<p>لسه مفيش طلبات</p>')
+          : '<p>تعذر تحميل الطلبات، جرّب تاني</p>') + '<button id="accOut" type="button" class="text-xs underline">خروج</button>';
+        document.getElementById('accOut').onclick = () => { setSession(null); showAccount(); };
       }
       async function accountSubmit(isNew) {
         const phone = normalizePhone(document.getElementById('accPhone').value);
-        const pass = document.getElementById('accPass').value;
-        if (phone.length < 10 || pass.length < 6) return showToast('اكتب رقم صحيح وكلمة سر 6 حروف على الأقل');
-        const names = readJson('salsabeel_names', {});
+        const password = document.getElementById('accPass').value;
         const name = document.getElementById('accName').value.trim();
-        const accounts = readJson('salsabeel_accounts', {});
-        const h = await hashPass(phone, pass);
-        if (isNew && accounts[phone]) return showToast('الرقم ده له حساب، اضغط دخول');
-        if (!isNew && accounts[phone] !== h) return showToast('الرقم أو كلمة السر غلط');
+        if (phone.length < 10 || password.length < 6) return showToast('اكتب رقم صحيح وكلمة سر 6 حروف على الأقل');
         if (isNew && !name) return showToast('اكتب اسمك');
-        if (isNew) { names[phone] = name; safeSetItem('salsabeel_names', JSON.stringify(names)); }
-        accounts[phone] = h;
-        safeSetItem('salsabeel_accounts', JSON.stringify(accounts));
-        safeSetItem('salsabeel_session', phone);
-        currentAccount = phone;
-        customerPhoneInput.value = document.getElementById('accPhone').value;
-        if (names[phone]) customerNameInput.value = names[phone];
+        const email = `p${phone}@ahmedamrabdelazeem-cpu.github.io`;
+        try {
+          const r = isNew ? await authCall('signup', { email, password, data: { name, phone } })
+            : await authCall('token?grant_type=password', { email, password });
+          if (!r.ok) return showToast(r.code === 'user_already_exists' ? 'الرقم ده له حساب، اضغط دخول' : isNew ? 'تعذر إنشاء الحساب' : 'الرقم أو كلمة السر غلط');
+        } catch (e) { return showToast('مفيش اتصال بالإنترنت'); }
+        const s = getSession();
+        customerPhoneInput.value = s.phone;
+        customerNameInput.value = s.name;
+        showToast(isNew ? `تم إنشاء حسابك يا ${s.name}` : `أهلاً ${s.name}`);
         showAccount();
-        showToast(isNew ? `تم إنشاء حسابك يا ${names[phone]}` : `أهلاً ${names[phone] || ''}`);
       }
       function initExtras() {
-        currentAccount = safeGetItem('salsabeel_session') || null;
-        if (currentAccount && !customerPhoneInput.value) customerPhoneInput.value = currentAccount;
+        const s = getSession();
+        if (s) { customerPhoneInput.value = customerPhoneInput.value || s.phone; customerNameInput.value = customerNameInput.value || s.name; }
         const modal = document.getElementById('accountModal');
         document.getElementById('accountBtn').onclick = () => { showAccount(); modal.classList.remove('hidden'); };
         document.getElementById('accClose').onclick = () => modal.classList.add('hidden');
@@ -2792,9 +2807,11 @@
         try {
           const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sigText));
           order.sig = Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+          const s = await freshSession().catch(() => null);
+          if (s) order.user_id = s.id;
           const res = await fetch(SUPABASE_URL + '/rest/v1/orders', {
             method: 'POST', keepalive: true,
-            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(s && { Authorization: 'Bearer ' + s.token }) },
             body: JSON.stringify(order)
           });
           return res.ok || res.status === 409; // 409 = نفس الطلب وصل قبل كده
