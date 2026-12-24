@@ -1,0 +1,39 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>طلبات عطارة سلسبيل</title>
+<style>body{font-family:system-ui,Tahoma,sans-serif;background:#fff;color:#222;max-width:640px;margin:auto;padding:16px}h1{color:#701a32;font-size:20px}input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #ccc}input{width:100%;box-sizing:border-box;margin-bottom:8px}button{background:#701a32;color:#fff;border:0}article{border:1px solid #eabfc9;border-radius:12px;padding:12px;margin:10px 0}.new{background:#fbf2f4;border-color:#701a32}</style></head><body>
+<h1>طلبات المتجر</h1>
+<div id="login"><input id="email" type="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="الباسورد"><button id="go">دخول</button><p id="msg"></p></div>
+<div id="app" hidden><button id="ref">تحديث</button> <button id="out">خروج</button><div id="list"></div></div>
+<script>
+const URL_='https://ugusahaucfooqzgewxbf.supabase.co', KEY='sb_publishable_WhLEE0s4DRJ3ny7bX7mJow_fPWD6hI8';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const S={new:'جديد',confirmed:'تم التأكيد',delivered:'تم التسليم',cancelled:'ملغي'};
+let token='', timer;
+async function auth(type,body){
+  const r=await fetch(URL_+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) return false;
+  const d=await r.json(); token=d.access_token; localStorage.setItem('rt',d.refresh_token); return true;
+}
+async function api(path,opt={},retry=true){
+  const r=await fetch(URL_+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+  if(r.status===401&&retry&&await auth('refresh_token',{refresh_token:localStorage.getItem('rt')})) return api(path,opt,false);
+  if(!r.ok) throw new Error(r.status);
+  return r.status===204?null:r.json();
+}
+async function load(){
+  try{
+    const rows=await api('orders?select=*&order=created_at.desc&limit=100');
+    const n=rows.filter(o=>o.status==='new').length;
+    document.title=(n?'('+n+') ':'')+'طلبات عطارة سلسبيل';
+    if(document.activeElement.tagName==='SELECT') return;
+    $('list').innerHTML=rows.map(o=>`<article class="${o.status==='new'?'new':''}"><b>${esc(o.name)}</b> — <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small>${esc(new Date(o.created_at).toLocaleString('ar-EG'))}</small><br>${esc(o.address)}<br>${esc(o.notes)}<ul>${(Array.isArray(o.items)?o.items:[]).map(i=>`<li>${esc(i.name)} — ${esc(i.qty)}</li>`).join('')}</ul><b>${esc(o.total)} ج.م</b> <select data-id="${o.id}">${Object.entries(S).map(([k,v])=>`<option value="${k}" ${k===o.status?'selected':''}>${v}</option>`).join('')}</select></article>`).join('')||'<p>مفيش طلبات لسه</p>';
+  }catch(e){ $('list').textContent='تعذر تحميل الطلبات، اعمل خروج وادخل تاني'; }
+}
+function start(){ $('login').hidden=true; $('app').hidden=false; load(); timer=setInterval(load,30000); }
+$('go').onclick=async()=>{ (await auth('password',{email:$('email').value.trim(),password:$('pass').value}))?start():$('msg').textContent='الإيميل أو الباسورد غلط'; };
+$('ref').onclick=load;
+$('out').onclick=()=>{ localStorage.removeItem('rt'); location.reload(); };
+$('list').onchange=async e=>{ await api('orders?id=eq.'+e.target.dataset.id,{method:'PATCH',body:JSON.stringify({status:e.target.value})}).catch(()=>alert('ماتحفظش')); e.target.blur(); load(); };
+if(localStorage.getItem('rt')) auth('refresh_token',{refresh_token:localStorage.getItem('rt')}).then(ok=>ok&&start());
+</script></body></html>

@@ -32,7 +32,6 @@
     }
     .animate-cart-pop { animation: cartPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
   </style>
-  <style>#quickDirectOrderBtn, #sendDirectOrderBtn { display: none !important; }</style>
 </head>
 <body class="min-h-screen flex flex-col pb-24">
 
@@ -1703,6 +1702,10 @@
           ordersLog.unshift(orderRecord);
           saveOrdersLog();
         }
+        const cloud = sendCloudOrder(orderSig, {
+          name: cName, phone: cPhone, address: cAddr, notes: cNotes, total: totalCheck,
+          items: entries.map(({ item, entry }) => ({ name: item.name, qty: entry.type === 'amount' ? (entry.label || 'بقيمة ' + entry.value + ' ج') : '× ' + entry.value }))
+        });
 
         directWaLink.href = waUrl;
         directCallLink.href = `tel:${localPhone}`;
@@ -1712,16 +1715,18 @@
         cartModal.classList.remove('hidden');
 
         setTimeout(() => showToast('🌿 تم تجهيز طلبك بنجاح، اضغط إرسال في واتساب علشان يوصلنا'), 150);
-        return { isRepeat, waText, waUrl, localPhone, orderRecord };
+        return { cloud, isRepeat, waText, waUrl, localPhone, orderRecord };
       }
 
       function submitDirectOrder() {
         const prepared = prepareValidatedOrder();
         if (!prepared) return;
 
-        orderSuccessHeadline.textContent = '🔔 تم إرسال الطلب المباشر وإطلاق الإشعار الفوري!';
-        if (!prepared.isRepeat) triggerShopifyNotification(prepared.orderRecord);
-        showToast('تم إرسال الطلب بنجاح وإطلاق الإشعار الفوري!');
+        orderSuccessHeadline.textContent = 'جاري إرسال الطلب...';
+        prepared.cloud.then((ok) => {
+          orderSuccessHeadline.textContent = ok ? '🌿 تم الطلب بنجاح' : '⚠️ الطلب ماوصلش، ابعته على واتساب';
+          showToast(orderSuccessHeadline.textContent);
+        });
       }
 
       function sendOrderViaWhatsapp() {
@@ -2779,6 +2784,21 @@
           updateCartSummary(); renderProducts();
           showToast(`اتضاف ${label} — الإجمالي ${total} ${item.name}`);
         });
+      }
+
+      const SUPABASE_URL = 'https://ugusahaucfooqzgewxbf.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_WhLEE0s4DRJ3ny7bX7mJow_fPWD6hI8';
+      async function sendCloudOrder(sigText, order) {
+        try {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sigText));
+          order.sig = Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+          const res = await fetch(SUPABASE_URL + '/rest/v1/orders', {
+            method: 'POST', keepalive: true,
+            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            body: JSON.stringify(order)
+          });
+          return res.ok || res.status === 409; // 409 = نفس الطلب وصل قبل كده
+        } catch (e) { return false; }
       }
 
       function initApp() {
