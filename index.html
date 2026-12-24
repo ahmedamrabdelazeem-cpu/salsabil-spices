@@ -1478,6 +1478,7 @@
       }
 
       function updateCartSummary() {
+        persistCart();
         let count = 0;
         let subtotal = 0;
         getCartEntries().forEach(({ item, entry }) => {
@@ -2847,6 +2848,25 @@
         } catch (e) { return false; }
       }
 
+      const CART_KEY = 'salsabeel_cart';
+      function persistCart() {
+        safeSetItem(CART_KEY, JSON.stringify(Object.entries(cart).map(([id, entry]) => {
+          const item = products.find((p) => p.id === Number(id));
+          return item && { id: item.id, name: item.name, entry };
+        }).filter(Boolean)));
+      }
+      function restoreCart(saved) {
+        saved.forEach((s) => {
+          const item = products.find((p) => p.name === s.name && p.id === s.id) || products.find((p) => p.name === s.name);
+          if (!item) return;
+          const entry = s.entry;
+          // لو السعر اتغير، نعيد حساب قيمة الأوزان
+          if (entry.kg) entry.value = Math.round(item.price * entry.kg * 100) / 100;
+          cart[item.id] = entry;
+        });
+        updateCartSummary(); renderProducts();
+      }
+
       function initApp() {
         try {
           loadState();
@@ -2868,7 +2888,7 @@
         }
       }
 
-      const startApp = () => { initApp(); initExtras(); loadRemoteProducts(); };
+      const startApp = () => { const savedCart = readJson(CART_KEY, []); initApp(); initExtras(); restoreCart(savedCart); loadRemoteProducts(); };
 
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', startApp);
