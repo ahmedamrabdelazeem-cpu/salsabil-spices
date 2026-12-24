@@ -32,6 +32,7 @@
     }
     .animate-cart-pop { animation: cartPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
   </style>
+  <style>#quickDirectOrderBtn, #sendDirectOrderBtn { display: none !important; }</style>
 </head>
 <body class="min-h-screen flex flex-col pb-24">
 
@@ -1461,7 +1462,7 @@
               <span class="text-xs text-slate-400 font-semibold">السعر</span>
               <span class="text-base font-extrabold text-slate-900">${item.price} <span class="text-xs font-bold text-emerald-700">ج.م</span></span>
             </div>
-            ${byAmount && /كجم|كيلو/.test(item.unit) ? `<div class="grid grid-cols-3 gap-1">${WEIGHTS.map(([f, l]) => `<button type="button" data-action="wt" data-id="${item.id}" data-f="${f}" class="py-1.5 rounded-lg border border-emerald-700 text-xs font-bold ${entry && entry.label === l ? 'bg-emerald-700 text-white' : 'text-emerald-800'}">${l}<br>${Math.round(item.price * f * 100) / 100} ج</button>`).join('')}</div>` : ''}
+            ${byAmount && /كجم|كيلو/.test(item.unit) ? `<div class="grid grid-cols-3 gap-1">${WEIGHTS.map(([f, l]) => `<button type="button" data-action="wt" data-id="${item.id}" data-f="${f}" class="py-1.5 rounded-lg border border-emerald-700 text-xs font-bold text-emerald-800 active:bg-emerald-100">+ ${l}<br>${Math.round(item.price * f * 100) / 100} ج</button>`).join('')}</div>${entry && entry.kg ? `<div class="flex justify-between items-center text-xs font-bold text-emerald-800 bg-emerald-50 rounded-lg px-2 py-1"><span>في السلة: ${entry.label} = ${entry.value} ج</span><button type="button" data-action="wtx" data-id="${item.id}" class="underline">مسح</button></div>` : ''}` : ''}
             ${controlsHtml}
           `;
           fragment.appendChild(card);
@@ -1664,7 +1665,7 @@
         const cNotes = customerNotesInput.value.trim();
 
         // نفس الطلب (نفس الأصناف والبيانات) يتسجل مرة واحدة فقط
-        const orderSig = JSON.stringify([normalizePhone(cPhone), cName, cAddr, cNotes, entries.map(({ item, entry }) => [item.id, entry.type, entry.value])]);
+        const orderSig = JSON.stringify([new Date().toDateString(), normalizePhone(cPhone), cName, cAddr, cNotes, entries.map(({ item, entry }) => [item.id, entry.type, entry.value])]);
         const isRepeat = orderSig === safeGetItem('salsabeel_last_order');
         if (!isRepeat) {
           recordCustomerOrder(cName, cAddr, cPhone, totalCheck);
@@ -1710,6 +1711,7 @@
         directWaBox.classList.remove('hidden');
         cartModal.classList.remove('hidden');
 
+        setTimeout(() => showToast('🌿 تم تجهيز طلبك بنجاح، اضغط إرسال في واتساب علشان يوصلنا'), 150);
         return { isRepeat, waText, waUrl, localPhone, orderRecord };
       }
 
@@ -2758,7 +2760,7 @@
         document.getElementById('accNew').onclick = () => accountSubmit(true);
         document.getElementById('shopNowBtn').onclick = () => productGrid.scrollIntoView({ behavior: 'smooth' });
         productGrid.addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-action="more"], [data-action="wt"]');
+          const btn = e.target.closest('[data-action="more"], [data-action="wt"], [data-action="wtx"]');
           if (!btn) return;
           if (btn.dataset.action === 'more') {
             activeCategory = btn.dataset.cat;
@@ -2768,10 +2770,14 @@
             return;
           }
           const item = products.find((p) => p.id === Number(btn.dataset.id));
+          if (btn.dataset.action === 'wtx') { delete cart[item.id]; updateCartSummary(); renderProducts(); return; }
           const [f, label] = WEIGHTS.find(([x]) => x === Number(btn.dataset.f));
-          cart[item.id] = { type: 'amount', value: Math.round(item.price * f * 100) / 100, label };
+          const old = cart[item.id];
+          const kg = ((old && old.kg) || 0) + f;
+          const total = kg === 0.25 ? 'ربع كيلو' : kg === 0.5 ? 'نص كيلو' : `${kg} كيلو`;
+          cart[item.id] = { type: 'amount', value: Math.round(item.price * kg * 100) / 100, kg, label: total };
           updateCartSummary(); renderProducts();
-          showToast(`اتضاف ${label} ${item.name}`);
+          showToast(`اتضاف ${label} — الإجمالي ${total} ${item.name}`);
         });
       }
 
