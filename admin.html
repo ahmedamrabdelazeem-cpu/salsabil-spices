@@ -3,7 +3,7 @@
 <style>body{font-family:system-ui,Tahoma,sans-serif;background:#fff;color:#222;max-width:640px;margin:auto;padding:16px}h1{color:#701a32;font-size:20px}input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #ccc}input{width:100%;box-sizing:border-box;margin-bottom:8px}button{background:#701a32;color:#fff;border:0}article{border:1px solid #eabfc9;border-radius:12px;padding:12px;margin:10px 0}.new{background:#fbf2f4;border-color:#701a32}</style></head><body>
 <h1>طلبات المتجر</h1>
 <div id="login"><input id="email" type="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="الباسورد"><button id="go">دخول</button><p id="msg"></p></div>
-<div id="app" hidden><button id="ref">تحديث</button> <button id="out">خروج</button><div id="list"></div></div>
+<div id="app" hidden><button id="ref">تحديث</button> <button id="out">خروج</button><details><summary>تغيير باسورد عميل</summary><input id="rp" type="tel" placeholder="رقم العميل"><input id="rw" type="text" placeholder="الباسورد الجديد (6 حروف على الأقل)"><button id="rb">تغيير</button></details><div id="list"></div></div>
 <script>
 const URL_='https://ugusahaucfooqzgewxbf.supabase.co', KEY='sb_publishable_WhLEE0s4DRJ3ny7bX7mJow_fPWD6hI8';
 const $=id=>document.getElementById(id);
@@ -21,19 +21,26 @@ async function api(path,opt={},retry=true){
   if(!r.ok) throw new Error(r.status);
   return r.status===204?null:r.json();
 }
+const norm=v=>{let d=String(v||'').replace(/[^\d]/g,'');if(d.startsWith('0020'))return d.slice(4);if(d.startsWith('20')&&d.length>=12)return d.slice(2);if(d.startsWith('0')&&d.length===11)return d.slice(1);return d;};
+const M={new:'وصلنا طلبك',confirmed:'تم تأكيد طلبك',delivered:'تم تسليم طلبك',cancelled:'تم إلغاء طلبك'};
+const wa=o=>'https://wa.me/20'+norm(o.phone)+'?text='+encodeURIComponent(`أهلاً ${o.name}، ${M[o.status]} من عطارة سلسبيل. الإجمالي ${o.total} ج.م`);
+let ok=new Set();
 async function load(){
   try{
     const rows=await api('orders?select=*&order=created_at.desc&limit=100');
+    ok=new Set((await api('verified?select=user_id').catch(()=>[])).map(v=>v.user_id));
     const n=rows.filter(o=>o.status==='new').length;
     document.title=(n?'('+n+') ':'')+'طلبات عطارة سلسبيل';
     if(document.activeElement.tagName==='SELECT') return;
-    $('list').innerHTML=rows.map(o=>`<article class="${o.status==='new'?'new':''}"><b>${esc(o.name)}</b> — <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small>${esc(new Date(o.created_at).toLocaleString('ar-EG'))}</small><br>${esc(o.address)}<br>${esc(o.notes)}<ul>${(Array.isArray(o.items)?o.items:[]).map(i=>`<li>${esc(i.name)} — ${esc(i.qty)}</li>`).join('')}</ul><b>${esc(o.total)} ج.م</b> <select data-id="${o.id}">${Object.entries(S).map(([k,v])=>`<option value="${k}" ${k===o.status?'selected':''}>${v}</option>`).join('')}</select></article>`).join('')||'<p>مفيش طلبات لسه</p>';
+    $('list').innerHTML=rows.map(o=>`<article class="${o.status==='new'?'new':''}"><b>${esc(o.name)}</b> — <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small>${esc(new Date(o.created_at).toLocaleString('ar-EG'))}</small><br>${esc(o.address)}<br>${esc(o.notes)}<ul>${(Array.isArray(o.items)?o.items:[]).map(i=>`<li>${esc(i.name)} — ${esc(i.qty)}</li>`).join('')}</ul><b>${esc(o.total)} ج.م</b> <select data-id="${o.id}">${Object.entries(S).map(([k,v])=>`<option value="${k}" ${k===o.status?'selected':''}>${v}</option>`).join('')}</select> <a href="${wa(o)}" target="_blank">بلّغ العميل</a> ${!o.user_id?'':ok.has(o.user_id)?'<small>✔ رقم مؤكد</small>':`<button data-v="${esc(o.user_id)}">أكدت الرقم بالتليفون</button>`}</article>`).join('')||'<p>مفيش طلبات لسه</p>';
   }catch(e){ $('list').textContent='تعذر تحميل الطلبات، اعمل خروج وادخل تاني'; }
 }
 function start(){ $('login').hidden=true; $('app').hidden=false; load(); timer=setInterval(load,30000); }
 $('go').onclick=async()=>{ (await auth('password',{email:$('email').value.trim(),password:$('pass').value}))?start():$('msg').textContent='الإيميل أو الباسورد غلط'; };
 $('ref').onclick=load;
+$('list').onclick=async e=>{ const v=e.target.dataset.v; if(!v) return; await api('rpc/verify_customer',{method:'POST',body:JSON.stringify({uid:v})}).catch(()=>alert('ماتحفظش')); load(); };
+$('rb').onclick=async()=>{ try{ const done=await api('rpc/admin_reset_password',{method:'POST',body:JSON.stringify({customer_phone:norm($('rp').value),new_password:$('rw').value})}); alert(done?'اتغير الباسورد':'الرقم ده مالوش حساب'); }catch(e){ alert('ماتغيرش، اتأكد إن الباسورد 6 حروف على الأقل'); } };
 $('out').onclick=()=>{ localStorage.removeItem('rt'); location.reload(); };
-$('list').onchange=async e=>{ await api('orders?id=eq.'+e.target.dataset.id,{method:'PATCH',body:JSON.stringify({status:e.target.value})}).catch(()=>alert('ماتحفظش')); e.target.blur(); load(); };
+$('list').onchange=async e=>{ await api('orders?id=eq.'+e.target.dataset.id,{method:'PATCH',body:JSON.stringify({status:e.target.value})}).then(()=>fetch(URL_+'/functions/v1/bright-function',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({id:Number(e.target.dataset.id)})})).catch(()=>alert('ماتحفظش')); e.target.blur(); load(); };
 if(localStorage.getItem('rt')) auth('refresh_token',{refresh_token:localStorage.getItem('rt')}).then(ok=>ok&&start());
 </script></body></html>

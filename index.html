@@ -2752,8 +2752,34 @@
         const sum = Math.round(month.reduce((x, o) => x + Number(o.total), 0) * 100) / 100;
         info.innerHTML = `<p class="font-extrabold text-emerald-800">أهلاً ${escapeHtml(s.name)}</p>` + (rows
           ? `<p class="font-bold">مشتريات الشهر: ${month.length} طلب بإجمالي ${sum} ج.م</p>` + (rows.map((o) => `<div class="border border-slate-200 rounded-lg p-2"><div class="flex justify-between font-bold"><span>${new Date(o.created_at).toLocaleDateString('ar-EG')} — ${escapeHtml(String(o.total))} ج.م</span><span>${labels[o.status] || ''}</span></div><p class="text-xs">${escapeHtml(o.items.map((i) => i.name + ' (' + i.qty + ')').join('، '))}</p></div>`).join('') || '<p>لسه مفيش طلبات</p>')
-          : '<p>تعذر تحميل الطلبات، جرّب تاني</p>') + '<button id="accOut" type="button" class="text-xs underline">خروج</button>';
-        document.getElementById('accOut').onclick = () => { setSession(null); setAccMode(null); showAccount(); };
+          : '<p>تعذر تحميل الطلبات، جرّب تاني</p>') + '<button id="accPush" type="button" class="w-full py-2 rounded-xl bg-emerald-700 text-white font-bold">🔔 فعّل إشعارات الطلبات</button><button id="accOut" type="button" class="text-xs underline">خروج</button>';
+        document.getElementById('accPush').onclick = enablePush;
+        document.getElementById('accOut').onclick = () => {
+          disablePush(); setSession(null); setAccMode(null); showAccount(); };
+      }
+      const PUSH_KEY = 'BL6qsMFI_KOaO2nGbQryutqLWv6F3gS6TG_P2MsbtE8QL3lTFi-7uotDHBgGYgiWxKgYytntQhmySyNhcJWZaM0';
+      const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      async function enablePush() {
+        if (!pushSupported()) return showToast('على الآيفون: ثبّت التطبيق الأول وافتحه من الأيقونة');
+        try {
+          if (await Notification.requestPermission() !== 'granted') return showToast('لازم تسمح بالإشعارات من إعدادات الموبايل');
+          await navigator.serviceWorker.register('sw.js');
+          const reg = await navigator.serviceWorker.ready;
+          const raw = atob(PUSH_KEY.replace(/-/g, '+').replace(/_/g, '/'));
+          const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
+          const s = await freshSession();
+          const res = await fetch(SUPABASE_URL + '/rest/v1/push_subs', { method: 'POST',
+            headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+            body: JSON.stringify({ endpoint: sub.endpoint, user_id: s.id, sub: sub.toJSON() }) });
+          showToast(res.ok ? '🔔 الإشعارات اتفعلت' : 'تعذر تفعيل الإشعارات');
+        } catch (e) { showToast('تعذر تفعيل الإشعارات'); }
+      }
+      async function disablePush() {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          const sub = reg && await reg.pushManager.getSubscription();
+          if (sub) await sub.unsubscribe();
+        } catch (e) {}
       }
       async function accountSubmit(isNew) {
         const phone = normalizePhone(document.getElementById('accPhone').value);
