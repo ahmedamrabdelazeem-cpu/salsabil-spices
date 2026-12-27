@@ -1396,7 +1396,7 @@
             lastCat = item.category;
             const head = document.createElement('div');
             head.className = 'col-span-full flex flex-col items-center gap-2 pt-6';
-            head.innerHTML = `<div class="w-full flex items-center gap-3"><span class="flex-1 h-px bg-emerald-300"></span><h2 class="px-8 py-2 rounded-full bg-emerald-700 text-white font-extrabold text-lg text-center ring-4 ring-emerald-100 shadow-md">✦ ${escapeHtml(lastCat)} ✦</h2><span class="flex-1 h-px bg-emerald-300"></span></div><button type="button" data-action="more" data-cat="${escapeHtml(lastCat)}" class="text-emerald-700 text-xs font-bold underline">عرض المزيد</button>`;
+            head.innerHTML = `<div class="w-full flex items-center gap-3"><span class="flex-1 h-px bg-emerald-300"></span><h2 class="px-8 py-2 rounded-full bg-emerald-700 text-white font-extrabold text-lg text-center ring-4 ring-emerald-100 shadow-md">${escapeHtml(theme.symbol ?? "✦")} ${escapeHtml(lastCat)} ${escapeHtml(theme.symbol ?? "✦")}</h2><span class="flex-1 h-px bg-emerald-300"></span></div><button type="button" data-action="more" data-cat="${escapeHtml(lastCat)}" class="text-emerald-700 text-xs font-bold underline">عرض المزيد</button>`;
             fragment.appendChild(head);
           }
           const entry = cart[item.id];
@@ -3008,7 +3008,8 @@
       const getFavs = () => readJson('salsabeel_favs', []);
       function decorateCard(card, item) {
         const row = document.createElement('div');
-        row.className = 'flex justify-between items-center px-2 py-1';
+        card.classList.add('pcard');
+        row.className = 'rowfav flex justify-between items-center px-2 py-1';
         const s = ratingStats[item.name], fav = getFavs().includes(item.name);
         row.innerHTML = `<span dir="ltr">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" class="text-amber-500 text-lg">${s && n <= Math.round(s.avg) ? '★' : '☆'}</button>`).join('')}<small class="text-slate-500">${s ? ' (' + s.n + ')' : ''}</small></span><button type="button" data-fav class="text-xl">${fav ? '❤️' : '🤍'}</button>`;
         row.onclick = (e) => {
@@ -3060,25 +3061,65 @@
       let theme = {};
       function applyTheme(th) {
         theme = th || {};
-        const font = theme.font, hero = document.getElementById('shopNowBtn').closest('section'), img = hero.querySelector('img');
-        if (font) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + font.replace(/ /g, '+') + ':wght@400;700;800&display=swap'; document.head.appendChild(l); }
-        document.getElementById('themeCss').textContent = `:root{--brand:${theme.brand || '#701a32'}}
-          body{${theme.bg ? 'background:' + theme.bg + '!important;' : ''}${theme.text ? 'color:' + theme.text + ';' : ''}${font ? "font-family:'" + font + "',sans-serif!important;" : ''}}
-          ${theme.radius ? '.rounded-xl,.rounded-2xl,.rounded-lg{border-radius:' + theme.radius + 'px!important}' : ''}
-          ${theme.cols ? '@media(max-width:640px){#productsGrid,#productGrid{grid-template-columns:repeat(' + theme.cols + ',minmax(0,1fr))!important}}' : ''}
-          ${theme.css || ''}`;
-        hero.style.display = theme.hideHero ? 'none' : '';
-        if (theme.heroImg) img.src = theme.heroImg;
-        img.style.filter = `blur(${theme.blur ?? 2}px)`;
-        img.nextElementSibling.style.background = `rgba(0,0,0,${(theme.dark ?? 35) / 100})`;
-        if (theme.title) hero.querySelector('h2').textContent = theme.title;
-        if (theme.button) document.getElementById('shopNowBtn').textContent = theme.button;
-        let bar = document.getElementById('announceBar');
-        if (!bar) { bar = document.createElement('div'); bar.id = 'announceBar'; bar.className = 'bg-emerald-900 text-white text-center text-xs font-bold py-2'; hero.before(bar); }
-        bar.textContent = theme.announce || ''; bar.style.display = theme.announce ? '' : 'none';
+        const v = theme, $ = (id) => document.getElementById(id), header = document.querySelector('header');
+        const hero = $('shopNowBtn').closest('section'), img = hero.querySelector('img');
+        const logo = header.querySelector('img[alt="لوجو سلسبيل"]'), name = $('storeTitleDisplay'), h2 = hero.querySelector('h2');
+        const keep = (el, key, value, set) => { if (!el) return; el.dataset[key] ??= el[key === 'src' ? 'src' : 'textContent']; set(value || el.dataset[key]); };
+        if (v.font) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + v.font.replace(/ /g, '+') + ':wght@400;700;800&display=swap'; document.head.appendChild(l); }
+        const css = (sel, prop, val, unit = '') => (val || val === 0) && val !== '' ? `${sel}{${prop}:${val}${unit}!important}` : '';
+        const grid = '#productGrid';
+        $('themeCss').textContent = [
+          `:root{--brand:${v.brand || '#701a32'}}`,
+          css('body', 'background', v.bg), css('body', 'color', v.text), v.font ? css('body,button,input', 'font-family', `'${v.font}',sans-serif`) : '',
+          css('html', 'font-size', v.size, 'px'),
+          css('header', 'background', v.headerBg), css('header,header h1', 'color', v.headerText),
+          v.sticky ? 'header{position:sticky;top:0;z-index:30}' : '',
+          css('header img', 'height', v.logoSize, 'px'),
+          css('#quickNav', 'background', v.navBg), css('#quickNav', 'color', v.navText),
+          css('button.bg-emerald-700', 'background-color', v.btnBg), css('button.bg-emerald-700', 'color', v.btnText), css('button', 'border-radius', v.btnRadius, 'px'),
+          css(grid + ' h2', 'background', v.ribbonBg), css(grid + ' h2', 'color', v.ribbonText), css(grid + ' h2', 'border-radius', v.ribbonRadius, 'px'),
+          css('.pcard', 'background', v.cardBg), css('.pcard', 'border-color', v.cardBorder), css('.pcard', 'border-radius', v.radius, 'px'),
+          v.shadow ? css('.pcard', 'box-shadow', `0 ${v.shadow}px ${v.shadow * 2}px rgba(0,0,0,.15)`) : '',
+          css(grid, 'gap', v.gap, 'px'),
+          v.cols ? `@media(max-width:640px){${grid}{grid-template-columns:repeat(${v.cols},minmax(0,1fr))!important}}` : '',
+          v.colsWide ? `@media(min-width:1024px){${grid}{grid-template-columns:repeat(${v.colsWide},minmax(0,1fr))!important}}` : '',
+          v.hideStars ? '.rowfav>span{visibility:hidden}' : '', v.hideFavs ? '[data-fav],#favBtn{display:none!important}' : '',
+          css('section:has(#shopNowBtn)', 'height', v.heroHeight, 'px'), css('section:has(#shopNowBtn) h2', 'font-size', v.titleSize, 'px'),
+          v.css || ''
+        ].join('\n');
+        hero.style.display = v.hideHero ? 'none' : '';
+        keep(img, 'src', v.heroImg, (x) => { img.src = x; });
+        img.style.filter = `blur(${v.blur ?? 2}px)`;
+        img.nextElementSibling.style.background = `rgba(0,0,0,${(v.dark ?? 35) / 100})`;
+        keep(h2, 'text', v.title, (x) => { h2.textContent = x; });
+        keep($('shopNowBtn'), 'text', v.button, (x) => { $('shopNowBtn').textContent = x; });
+        keep(name, 'text', v.storeName, (x) => { name.textContent = x; });
+        keep(logo, 'src', v.logo, (x) => { logo.src = x; });
+        // كتل إضافية: إعلان، بانر، وأسفل الصفحة
+        const block = (id, place) => { let el = $(id); if (!el) { el = document.createElement('div'); el.id = id; place(el); } el.replaceChildren(); el.removeAttribute('style'); return el; };
+        const add = (el, tag, text, attrs = {}) => { const c = document.createElement(tag); c.textContent = text || ''; Object.assign(c, attrs); el.appendChild(c); return c; };
+        const bar = block('announceBar', (el) => hero.before(el));
+        if (v.announce) { bar.style.cssText = `background:${v.barBg || 'var(--brand)'};color:${v.barText || '#fff'};padding:8px;text-align:center;font-weight:700;font-size:13px;overflow:hidden`; const s = add(bar, 'div', v.announce); if (v.marquee) s.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 12000, iterations: Infinity }); }
+        const banner = block('bannerBlock', (el) => hero.after(el));
+        if (v.bannerImg) add(banner, 'img', '', { src: v.bannerImg, alt: '' }).style.width = '100%';
+        if (v.bannerText) add(banner, 'p', v.bannerText).style.cssText = 'text-align:center;font-weight:800;padding:10px';
+        const foot = block('footBlock', (el) => document.querySelector('main').after(el));
+        if (v.footText || v.footPhone || v.facebook) foot.style.cssText = 'background:var(--brand);color:#fff;text-align:center;padding:24px 12px 110px;white-space:pre-line';
+        if (v.footText) add(foot, 'p', v.footText);
+        if (v.footPhone) add(foot, 'a', '📞 ' + v.footPhone, { href: 'tel:' + v.footPhone }).style.display = 'block';
+        if (/^https:/.test(v.facebook || '')) add(foot, 'a', 'صفحتنا على فيسبوك', { href: v.facebook, target: '_blank', rel: 'noopener' }).style.display = 'block';
       }
       async function initTheme() {
-        document.getElementById('accountBtn').insertAdjacentHTML('beforebegin', '<button id="favBtn" type="button" class="px-3 py-2 rounded-xl bg-white/15">❤️</button>');
+        const nav = document.createElement('nav');
+        nav.id = 'quickNav';
+        nav.className = 'flex justify-center gap-10 py-2 bg-white border-b border-emerald-100 text-emerald-800';
+        const item = (id, icon, text) => `<button id="${id}" type="button" class="flex flex-col items-center text-xs font-bold gap-0.5"><span class="text-xl">${icon}</span>${text}</button>`;
+        nav.innerHTML = item('favBtn', '❤️', 'المفضلة');
+        document.querySelector('header').after(nav);
+        const acc = document.getElementById('accountBtn');
+        acc.className = 'flex flex-col items-center text-xs font-bold gap-0.5';
+        acc.innerHTML = '<span class="text-xl">👤</span>حسابي';
+        nav.appendChild(acc);
         document.getElementById('favBtn').onclick = showFavs;
         applyTheme(readJson('salsabeel_theme', {}));
         window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.theme) { applyTheme(e.data.theme); renderProducts(); } });

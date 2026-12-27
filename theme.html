@@ -1,14 +1,16 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>محرر الثيم</title>
-<style>body{margin:0;font-family:system-ui,Tahoma;display:flex;flex-wrap:wrap}#f{width:340px;box-sizing:border-box;padding:14px;height:100vh;overflow:auto}label{display:block;font-weight:700;font-size:13px;margin-top:10px}input,select,textarea{width:100%;box-sizing:border-box;padding:6px}input[type=checkbox]{width:auto}button{width:100%;padding:12px;margin-top:12px;background:#701a32;color:#fff;border:0;border-radius:8px;font:inherit}iframe{flex:1;min-width:320px;height:100vh;border:0}</style></head><body>
-<div id="f"><h3>محرر الثيم</h3><p id="msg"></p><div id="fields"></div><button id="save">نشر للزباين</button><button id="reset">رجوع للشكل الأصلي</button></div><iframe id="v" src="./"></iframe>
+<style>body{margin:0;font-family:system-ui,Tahoma;display:flex;flex-wrap:wrap}#f{width:340px;box-sizing:border-box;padding:14px;height:100vh;overflow:auto}label{display:block;font-weight:700;font-size:13px;margin-top:10px}input,select,textarea{width:100%;box-sizing:border-box;padding:6px}input[type=checkbox]{width:auto}summary{cursor:pointer;font-weight:800;padding:10px;background:#fbf2f4;border-radius:8px;margin-top:8px}#presets button{width:auto;margin:3px;padding:8px 10px}button{width:100%;padding:12px;margin-top:12px;background:#701a32;color:#fff;border:0;border-radius:8px;font:inherit}iframe{flex:1;min-width:320px;height:100vh;border:0}</style></head><body>
+<div id="f"><h3>محرر الثيم</h3><p id="msg"></p><div id="presets"></div><div id="fields"></div><button id="save">نشر للزباين</button><button id="mob">📱 / 💻 تبديل المعاينة</button><button id="backup">⬇️ حفظ نسخة من الثيم</button><label>استرجاع نسخة<input id="restore" type="file" accept=".json"></label><button id="reset">رجوع للشكل الأصلي</button></div><iframe id="v" src="./"></iframe>
 <script>
 const U='https://ugusahaucfooqzgewxbf.supabase.co',K='sb_publishable_WhLEE0s4DRJ3ny7bX7mJow_fPWD6hI8',$=i=>document.getElementById(i);
-const F=[['brand','اللون الأساسي','color','#701a32'],['bg','لون الخلفية','color','#ffffff'],['text','لون الكلام','color','#1e293b'],['font','الخط','select',['','Cairo','Tajawal','Almarai','Amiri','Changa','El Messiri','Reem Kufi']],['radius','استدارة الحواف','range','12',0,30],['cols','أعمدة الموبايل','select',['','1','2','3']],['per','عدد الأصناف في كل قسم','number','4'],['announce','شريط إعلان فوق','text',''],['title','عنوان الصورة','text',''],['button','نص زرار الصورة','text',''],['heroImg','صورة الغلاف','file'],['blur','تغبيش الصورة','range','2',0,12],['dark','تعتيم الصورة','range','35',0,80],['hideHero','إخفاء صورة الغلاف','checkbox'],['cats','ترتيب الأقسام (سطر لكل قسم، واللي تمسحه يختفي من الرئيسية)','textarea','البقالة\nالبقوليات\nالبهارات والتوابل\nمستلزمات الحلويات\nالأعشاب الطبية\nالزيوت العطرية\nالسرجة\nالأعلاف\nالبلح والياميش\nالمشروبات\nالبخور\nمستحضرات التجميل'],['css','CSS مخصص (للمتقدمين)','textarea','']];
+const G=[["🎨 الألوان العامة", [["brand", "اللون الأساسي", "color", "#701a32"], ["bg", "الخلفية", "color", "#ffffff"], ["text", "الكلام", "color", "#1e293b"]]], ["🔤 الخطوط", [["font", "نوع الخط", "select", ["", "Cairo", "Tajawal", "Almarai", "Amiri", "Changa", "El Messiri", "Reem Kufi", "Lalezar", "Marhey"]], ["size", "حجم الخط", "range", 16, 13, 20]]], ["🏪 الرأس والقائمة", [["storeName", "اسم المحل", "text", ""], ["logo", "اللوجو", "file"], ["logoSize", "حجم اللوجو", "range", 52, 32, 90], ["headerBg", "لون الرأس", "color", "#701a32"], ["headerText", "كلام الرأس", "color", "#ffffff"], ["sticky", "تثبيت الرأس فوق", "checkbox"], ["navBg", "لون شريط المفضلة", "color", "#ffffff"], ["navText", "كلام شريط المفضلة", "color", "#701a32"]]], ["📢 شريط الإعلان", [["announce", "نص الإعلان", "text", ""], ["marquee", "الإعلان متحرك", "checkbox"], ["barBg", "لون الشريط", "color", "#701a32"], ["barText", "لون الكلام", "color", "#ffffff"]]], ["🖼️ صورة الغلاف", [["heroImg", "الصورة", "file"], ["heroHeight", "الارتفاع", "range", 224, 150, 520], ["blur", "التغبيش", "range", 2, 0, 12], ["dark", "التعتيم", "range", 35, 0, 80], ["title", "العنوان", "text", ""], ["titleSize", "حجم العنوان", "range", 24, 16, 56], ["button", "نص الزرار", "text", ""], ["hideHero", "إخفاء الغلاف", "checkbox"]]], ["📌 بانر إضافي", [["bannerImg", "صورة البانر", "file"], ["bannerText", "نص البانر", "text", ""]]], ["🗂️ الأقسام", [["cats", "ترتيب الأقسام (اللي تمسحه يختفي من الرئيسية)", "textarea", "البقالة\nالبقوليات\nالبهارات والتوابل\nمستلزمات الحلويات\nالأعشاب الطبية\nالزيوت العطرية\nالسرجة\nالأعلاف\nالبلح والياميش\nالمشروبات\nالبخور\nمستحضرات التجميل"], ["per", "عدد الأصناف في القسم", "number", "4"], ["symbol", "رمز جنب اسم القسم", "text", "✦"], ["ribbonBg", "لون الشريط", "color", "#701a32"], ["ribbonText", "لون الاسم", "color", "#ffffff"], ["ribbonRadius", "استدارة الشريط", "range", 40, 0, 40]]], ["🧺 بطاقات الأصناف", [["cols", "أعمدة الموبايل", "select", ["", "1", "2", "3"]], ["colsWide", "أعمدة الكمبيوتر", "select", ["", "3", "4", "5", "6"]], ["radius", "استدارة البطاقة", "range", 12, 0, 30], ["shadow", "الظل", "range", 0, 0, 16], ["gap", "المسافة بينها", "range", 12, 0, 32], ["cardBg", "لون البطاقة", "color", "#ffffff"], ["cardBorder", "لون الإطار", "color", "#e2e8f0"], ["hideStars", "إخفاء النجوم", "checkbox"], ["hideFavs", "إخفاء المفضلة", "checkbox"]]], ["🔘 الأزرار", [["btnBg", "لون الأزرار", "color", "#701a32"], ["btnText", "كلام الأزرار", "color", "#ffffff"], ["btnRadius", "استدارة الأزرار", "range", 10, 0, 30]]], ["⬇️ أسفل الصفحة", [["footText", "نص (العنوان، المواعيد...)", "textarea", ""], ["footPhone", "رقم التليفون", "text", ""], ["facebook", "رابط فيسبوك", "text", ""]]], ["⚙️ متقدم", [["css", "CSS مخصص", "textarea", ""]]]];
 let th={};
 const preview=()=>$('v').contentWindow.postMessage({theme:th},location.origin);
 function build(){
   $('fields').innerHTML='';
-  for(const [k,n,type,def,min,max] of F){
+  for(const [title,list] of G){
+  const box=document.createElement('details'); box.innerHTML='<summary></summary>'; box.firstChild.textContent=title; $('fields').append(box);
+  for(const [k,n,type,def,min,max] of list){
     const l=document.createElement('label'); l.textContent=n;
     const el=document.createElement(type==='select'||type==='textarea'?type:'input');
     if(type==='select') def.forEach(o=>el.add(new Option(o||'الافتراضي',o))); else if(type!=='textarea') el.type=type;
@@ -16,13 +18,14 @@ function build(){
     if(type==='file') el.accept='image/*';
     else if(type==='checkbox') el.checked=!!th[k];
     else el.value=th[k]??(type==='select'?'':def);
-    if(type==='textarea') el.rows=k==='cats'?8:4;
+    if(type==='textarea') el.rows=k==='cats'?8:3;
     el.oninput=async()=>{
       if(type==='file'){const i=await createImageBitmap(el.files[0]),s=Math.min(1,1200/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);th[k]=c.toDataURL('image/jpeg',.75);}
       else th[k]=type==='checkbox'?el.checked:el.value;
       preview();
     };
-    l.append(el); $('fields').append(l);
+    l.append(el); box.append(l);
+  }
   }
 }
 async function token(){
@@ -40,4 +43,10 @@ $('reset').onclick=()=>{ if(confirm('ترجع للشكل الأصلي وتنشر
 if(!localStorage.getItem('rt')) $('msg').innerHTML='<a href="admin.html">سجّل دخول الأول</a>';
 fetch(U+'/storage/v1/object/public/catalog/theme.json?t='+Date.now()).then(r=>r.ok?r.json():{}).then(d=>{th=d;build();}).catch(build);
 $('v').onload=preview;
+for(const [n,brand,bg] of [['نبيتي','#701a32','#ffffff'],['أخضر','#047857','#ffffff'],['ذهبي','#8a6420','#fffaf0'],['كحلي','#1e3a5f','#f8fafc'],['رمضان','#4c1d95','#fdf8ff']]){
+  const b=document.createElement('button'); b.textContent=n; b.style.background=brand; b.onclick=()=>{Object.assign(th,{brand,bg});build();preview();}; $('presets').append(b);
+}
+$('mob').onclick=()=>{const s=$('v').style; s.maxWidth=s.maxWidth?'':'390px';};
+$('backup').onclick=()=>{const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(th)],{type:'application/json'})); a.download='theme-backup.json'; a.click();};
+$('restore').onchange=async e=>{ try{ th=JSON.parse(await e.target.files[0].text()); build(); preview(); }catch(x){ alert('الملف غير صالح'); } };
 </script></body></html>
