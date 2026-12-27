@@ -3100,7 +3100,7 @@
         const add = (el, tag, text, attrs = {}) => { const c = document.createElement(tag); c.textContent = text || ''; Object.assign(c, attrs); el.appendChild(c); return c; };
         const bar = block('announceBar', (el) => header.before(el));
         const announce = v.announce ?? 'أهلاً بيك في عطارة سلسبيل | اطلب دلوقتي والأوردر هيوصلك خلال 30 دقيقة';
-        if (announce) { bar.style.cssText = `background:${v.barBg || 'var(--brand)'};color:${v.barText || '#fff'};padding:8px;text-align:center;font-weight:700;font-size:13px;overflow:hidden`; const s = add(bar, 'div', announce); s.style.whiteSpace = 'nowrap'; if (v.marquee ?? true) s.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 12000, iterations: Infinity }); }
+        if (announce) { bar.style.cssText = `background:${v.barBg || 'var(--brand)'};color:${v.barText || '#fff'};padding:8px;text-align:center;font-weight:700;font-size:13px;overflow:hidden`; const s = add(bar, 'div', announce); s.style.whiteSpace = 'nowrap'; if (v.marquee ?? true) s.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: (31 - (Number(v.speed) || 19)) * 1000, iterations: Infinity }); }
         const banner = block('bannerBlock', (el) => hero.after(el));
         if (v.bannerImg) add(banner, 'img', '', { src: v.bannerImg, alt: '' }).style.width = '100%';
         if (v.bannerText) add(banner, 'p', v.bannerText).style.cssText = 'text-align:center;font-weight:800;padding:10px';
