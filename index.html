@@ -34,6 +34,9 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#701a32" />
   <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>#quickWhatsappBtn, #sendWhatsappOrderBtn { display: none !important; }
+  [data-action="wt"] { transition: transform .1s; }
+  [data-action="wt"]:active { transform: scale(.88); background: #701a32; color: #fff; }</style>
 </head>
 <body class="min-h-screen flex flex-col pb-24">
 
@@ -186,6 +189,7 @@
         <div id="cartItemsList" class="space-y-2.5"></div>
 
         <div class="border-t border-slate-200 pt-3 space-y-1.5">
+          <div><p class="text-xs font-bold mb-1">طريقة الدفع</p><div class="grid grid-cols-3 gap-2"><label class="flex flex-col items-center gap-1 border border-slate-300 rounded-xl p-2 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50"><span class="text-xl">💵</span><span class="text-[11px] font-bold text-center">عند الاستلام</span><input type="radio" name="pay" value="عند الاستلام" checked></label><label class="flex flex-col items-center gap-1 border border-slate-300 rounded-xl p-2 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50"><span class="text-xl">📱</span><span class="text-[11px] font-bold text-center">فودافون كاش</span><input type="radio" name="pay" value="فودافون كاش" ></label><label class="flex flex-col items-center gap-1 border border-slate-300 rounded-xl p-2 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50"><span class="text-xl">⚡</span><span class="text-[11px] font-bold text-center">إنستاباي</span><input type="radio" name="pay" value="إنستاباي" ></label></div><div id="payBox" class="hidden mt-2 p-2 rounded-xl bg-emerald-50 text-xs space-y-2"><p class="font-bold">حوّل إجمالي الطلب على <span dir="ltr">01069784518</span> وارفع صورة التحويل:</p><input id="receiptInput" type="file" accept="image/*" class="w-full"></div></div>
           <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
             <span>قيمة الأصناف:</span>
             <span id="modalSubtotalDisplay">0 ج.م</span>
@@ -1636,6 +1640,14 @@
         }
         const totalCheck = Math.round((subtotalCheck + DELIVERY_FEE) * 100) / 100;
 
+        const receiptFile = getPayment() === 'عند الاستلام' ? null : document.getElementById('receiptInput').files[0];
+        if (getPayment() !== 'عند الاستلام' && !receiptFile) {
+          showToast('ارفع صورة التحويل الأول');
+          renderCartModal();
+          cartModal.classList.remove('hidden');
+          return null;
+        }
+
         const missingFields = [];
         [customerNameInput, customerAddressInput, customerPhoneInput].forEach((inp) => {
           const empty = !inp.value.trim();
@@ -1667,7 +1679,7 @@
         const cNotes = customerNotesInput.value.trim();
 
         // نفس الطلب (نفس الأصناف والبيانات) يتسجل مرة واحدة فقط
-        const orderSig = JSON.stringify([new Date().toDateString(), normalizePhone(cPhone), cName, cAddr, cNotes, entries.map(({ item, entry }) => [item.id, entry.type, entry.value])]);
+        const orderSig = JSON.stringify([new Date().toDateString(), getPayment(), normalizePhone(cPhone), cName, cAddr, cNotes, entries.map(({ item, entry }) => [item.id, entry.type, entry.value])]);
         const isRepeat = orderSig === safeGetItem('salsabeel_last_order');
         if (!isRepeat) {
           recordCustomerOrder(cName, cAddr, cPhone, totalCheck);
@@ -1704,7 +1716,8 @@
           ordersLog.unshift(orderRecord);
           saveOrdersLog();
         }
-        const cloud = sendCloudOrder(orderSig, {
+        const cloud = sendCloudOrder(orderSig, receiptFile, {
+          payment: getPayment(),
           name: cName, phone: cPhone, address: cAddr, notes: cNotes, total: totalCheck,
           items: entries.map(({ item, entry }) => ({ name: item.name, qty: entry.type === 'amount' ? (entry.label || 'بقيمة ' + entry.value + ' ج') : '× ' + entry.value }))
         });
@@ -1715,8 +1728,6 @@
         directOrderSummaryBox.textContent = `العميل: ${cName} (${cPhone})\nالعنوان: ${cAddr}\nقيمة الأصناف: ${subtotalCheck} ج.م + التوصيل: ${DELIVERY_FEE} ج.م\nالإجمالي: ${totalCheck} ج.م\n${itemsBrief}`;
         directWaBox.classList.remove('hidden');
         cartModal.classList.remove('hidden');
-
-        setTimeout(() => showToast('🌿 تم تجهيز طلبك بنجاح، اضغط إرسال في واتساب علشان يوصلنا'), 150);
         return { cloud, isRepeat, waText, waUrl, localPhone, orderRecord };
       }
 
@@ -1726,8 +1737,12 @@
 
         orderSuccessHeadline.textContent = 'جاري إرسال الطلب...';
         prepared.cloud.then((ok) => {
-          orderSuccessHeadline.textContent = ok ? '🌿 تم الطلب بنجاح' : '⚠️ الطلب ماوصلش، ابعته على واتساب';
+          orderSuccessHeadline.textContent = ok ? '🌿 تم الطلب بنجاح' : '⚠️ الطلب ماوصلش، جرّب تاني';
           showToast(orderSuccessHeadline.textContent);
+          if (ok && getPayment() !== 'عند الاستلام') {
+            alert('هيتم مراجعة طلبك في خلال دقائق، وسيتم توصيل أوردرك في أسرع وقت');
+            document.getElementById('receiptInput').value = '';
+          }
         });
       }
 
@@ -2807,7 +2822,34 @@
         show('accNew', mode === 'new');
         show('accLogin', mode === 'login');
       }
+      function weightName(kg) {
+        const q = Math.round(kg * 4), w = Math.floor(q / 4), r = q % 4;
+        const k = (n) => (n === 1 ? 'كيلو' : `${n} كيلو`);
+        if (r === 0) return k(w);
+        if (r === 3) return `${k(w + 1)} إلا ربع`;
+        if (!w) return r === 1 ? 'ربع كيلو' : 'نص كيلو';
+        return `${k(w)} ${r === 1 ? 'وربع' : 'ونص'}`;
+      }
+      // نغمة مختلفة لكل وزن: ربع، نص، إلا ربع، كيلو كامل
+      function playWeightSound(kg) {
+        if (!soundEnabled) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const notes = [[523, 659, 784], [440], [587, 587], [880, 660, 440]][Math.round(kg * 4) % 4];
+        notes.forEach((freq, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + i * 0.13;
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(0.25, at);
+          g.gain.exponentialRampToValueAtTime(0.001, at + 0.12);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(at); o.stop(at + 0.12);
+        });
+      }
       function initExtras() {
+        document.addEventListener('change', (e) => {
+          if (e.target.name === 'pay') document.getElementById('payBox').classList.toggle('hidden', e.target.value === 'عند الاستلام');
+        });
+        for (const id of ['quickDirectOrderBtn', 'sendDirectOrderBtn']) document.getElementById(id).textContent = '✅ إتمام الطلب';
         document.getElementById('pickLogin').onclick = () => setAccMode('login');
         document.getElementById('pickNew').onclick = () => setAccMode('new');
         document.getElementById('accBack').onclick = () => setAccMode(null);
@@ -2852,23 +2894,45 @@
           const [f, label] = WEIGHTS.find(([x]) => x === Number(btn.dataset.f));
           const old = cart[item.id];
           const kg = ((old && old.kg) || 0) + f;
-          const total = kg === 0.25 ? 'ربع كيلو' : kg === 0.5 ? 'نص كيلو' : `${kg} كيلو`;
+          const total = weightName(kg);
           cart[item.id] = { type: 'amount', value: Math.round(item.price * kg * 100) / 100, kg, label: total };
           updateCartSummary(); renderProducts();
-          showToast(`اتضاف ${label} — الإجمالي ${total} ${item.name}`);
+          playWeightSound(kg);
+          const line = productGrid.querySelector(`[data-action="wtx"][data-id="${item.id}"]`);
+          if (line && line.parentElement.animate) line.parentElement.animate([{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], 300);
+          showToast(`اتضاف ${label} — معاك دلوقتي ${total} ${item.name}`);
         });
       }
 
       const SUPABASE_URL = 'https://ugusahaucfooqzgewxbf.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_WhLEE0s4DRJ3ny7bX7mJow_fPWD6hI8';
-      async function sendCloudOrder(sigText, order) {
+      function getPayment() {
+        const r = document.querySelector('input[name="pay"]:checked');
+        return r ? r.value : 'عند الاستلام';
+      }
+      async function uploadReceipt(file) {
+        const img = await createImageBitmap(file);
+        const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = img.width * k; c.height = img.height * k;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const blob = await new Promise((done) => c.toBlob(done, 'image/jpeg', 0.8));
+        const path = crypto.randomUUID() + '.jpg';
+        const s = await freshSession().catch(() => null);
+        const res = await fetch(SUPABASE_URL + '/storage/v1/object/receipts/' + path, { method: 'POST', body: blob,
+          headers: { apikey: SUPABASE_KEY, 'Content-Type': 'image/jpeg', ...(s && { Authorization: 'Bearer ' + s.token }) } });
+        if (!res.ok) throw new Error('upload');
+        return path;
+      }
+      async function sendCloudOrder(sigText, receiptFile, order) {
         try {
           const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sigText));
           order.sig = Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+          if (receiptFile) order.receipt = await uploadReceipt(receiptFile);
           const s = await freshSession().catch(() => null);
           if (s) order.user_id = s.id;
           const res = await fetch(SUPABASE_URL + '/rest/v1/orders', {
-            method: 'POST', keepalive: true,
+            method: 'POST',
             headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(s && { Authorization: 'Bearer ' + s.token }) },
             body: JSON.stringify(order)
           });
@@ -2951,6 +3015,11 @@
   const installBtn = document.getElementById('installBtn');
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; installBtn.style.display = 'block'; });
   installBtn.onclick = async () => { installBtn.style.display = 'none'; if (installEvent) { installEvent.prompt(); installEvent = null; } };
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS && !navigator.standalone) {
+    installBtn.style.display = 'block';
+    installBtn.onclick = () => alert('لتثبيت التطبيق على الآيفون:\n1) افتح الموقع في Safari\n2) اضغط زر المشاركة\n3) اختار «إضافة إلى الشاشة الرئيسية»');
+  }
   window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; });
 </script>
 </body>
