@@ -1,0 +1,43 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>محرر الثيم</title>
+<style>body{margin:0;font-family:system-ui,Tahoma;display:flex;flex-wrap:wrap}#f{width:340px;box-sizing:border-box;padding:14px;height:100vh;overflow:auto}label{display:block;font-weight:700;font-size:13px;margin-top:10px}input,select,textarea{width:100%;box-sizing:border-box;padding:6px}input[type=checkbox]{width:auto}button{width:100%;padding:12px;margin-top:12px;background:#701a32;color:#fff;border:0;border-radius:8px;font:inherit}iframe{flex:1;min-width:320px;height:100vh;border:0}</style></head><body>
+<div id="f"><h3>محرر الثيم</h3><p id="msg"></p><div id="fields"></div><button id="save">نشر للزباين</button><button id="reset">رجوع للشكل الأصلي</button></div><iframe id="v" src="./"></iframe>
+<script>
+const U='https://ugusahaucfooqzgewxbf.supabase.co',K='sb_publishable_WhLEE0s4DRJ3ny7bX7mJow_fPWD6hI8',$=i=>document.getElementById(i);
+const F=[['brand','اللون الأساسي','color','#701a32'],['bg','لون الخلفية','color','#ffffff'],['text','لون الكلام','color','#1e293b'],['font','الخط','select',['','Cairo','Tajawal','Almarai','Amiri','Changa','El Messiri','Reem Kufi']],['radius','استدارة الحواف','range','12',0,30],['cols','أعمدة الموبايل','select',['','1','2','3']],['per','عدد الأصناف في كل قسم','number','4'],['announce','شريط إعلان فوق','text',''],['title','عنوان الصورة','text',''],['button','نص زرار الصورة','text',''],['heroImg','صورة الغلاف','file'],['blur','تغبيش الصورة','range','2',0,12],['dark','تعتيم الصورة','range','35',0,80],['hideHero','إخفاء صورة الغلاف','checkbox'],['cats','ترتيب الأقسام (سطر لكل قسم، واللي تمسحه يختفي من الرئيسية)','textarea','البقالة\nالبقوليات\nالبهارات والتوابل\nمستلزمات الحلويات\nالأعشاب الطبية\nالزيوت العطرية\nالسرجة\nالأعلاف\nالبلح والياميش\nالمشروبات\nالبخور\nمستحضرات التجميل'],['css','CSS مخصص (للمتقدمين)','textarea','']];
+let th={};
+const preview=()=>$('v').contentWindow.postMessage({theme:th},location.origin);
+function build(){
+  $('fields').innerHTML='';
+  for(const [k,n,type,def,min,max] of F){
+    const l=document.createElement('label'); l.textContent=n;
+    const el=document.createElement(type==='select'||type==='textarea'?type:'input');
+    if(type==='select') def.forEach(o=>el.add(new Option(o||'الافتراضي',o))); else if(type!=='textarea') el.type=type;
+    if(type==='range'){el.min=min;el.max=max;}
+    if(type==='file') el.accept='image/*';
+    else if(type==='checkbox') el.checked=!!th[k];
+    else el.value=th[k]??(type==='select'?'':def);
+    if(type==='textarea') el.rows=k==='cats'?8:4;
+    el.oninput=async()=>{
+      if(type==='file'){const i=await createImageBitmap(el.files[0]),s=Math.min(1,1200/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);th[k]=c.toDataURL('image/jpeg',.75);}
+      else th[k]=type==='checkbox'?el.checked:el.value;
+      preview();
+    };
+    l.append(el); $('fields').append(l);
+  }
+}
+async function token(){
+  const r=await fetch(U+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:localStorage.getItem('rt')})});
+  if(!r.ok) throw 0; const d=await r.json(); localStorage.setItem('rt',d.refresh_token); return d.access_token;
+}
+async function publish(){
+  try{
+    const r=await fetch(U+'/storage/v1/object/catalog/theme.json',{method:'POST',body:JSON.stringify(th),headers:{apikey:K,Authorization:'Bearer '+await token(),'Content-Type':'application/json','x-upsert':'true','cache-control':'max-age=0'}});
+    if(!r.ok) throw 0; alert('✅ اتنشر لكل الزباين');
+  }catch(e){ alert('ماتنشرش. ادخل من admin.html الأول وتأكد إنك شغلت كود SQL'); }
+}
+$('save').onclick=publish;
+$('reset').onclick=()=>{ if(confirm('ترجع للشكل الأصلي وتنشره؟')){ th={}; build(); publish().then(()=>$('v').src='./'); } };
+if(!localStorage.getItem('rt')) $('msg').innerHTML='<a href="admin.html">سجّل دخول الأول</a>';
+fetch(U+'/storage/v1/object/public/catalog/theme.json?t='+Date.now()).then(r=>r.ok?r.json():{}).then(d=>{th=d;build();}).catch(build);
+$('v').onload=preview;
+</script></body></html>
