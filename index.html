@@ -39,6 +39,8 @@
   [data-action="wt"]:active { transform: scale(.88); background: #701a32; color: #fff; }</style>
   <style>:root{--brand:#701a32}</style>
   <style id="themeCss"></style>
+  <link rel="preconnect" href="https://ugusahaucfooqzgewxbf.supabase.co" />
+  <style>.pcard{content-visibility:auto;contain-intrinsic-size:auto 420px}</style>
 </head>
 <body class="min-h-screen flex flex-col pb-24">
 
@@ -1341,6 +1343,7 @@
         return list;
       }
 
+      let pageView = '', pageSize = 24;
       function renderProducts() {
         clearSearchBtn.classList.toggle('hidden', !searchQuery.trim());
         const filtered = getFilteredProducts();
@@ -1385,7 +1388,9 @@
         // عرض جميع الأصناف المطابقة تلقائياً بدون تقسيم أو زر "عرض المزيد"
         const fragment = document.createDocumentFragment();
         const grouped = activeCategory === 'all' && !searchQuery.trim();
-        let list = filtered, lastCat = null;
+        const view = activeCategory + '|' + searchQuery;
+        if (view !== pageView) { pageView = view; pageSize = 24; }
+        let list = grouped ? filtered : filtered.slice(0, pageSize), lastCat = null;
         if (grouped) {
           const cats = [...new Set([...CATEGORIES.map((c) => c.id), ...filtered.map((p) => p.category)])];
           const order = (theme.cats || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -1473,10 +1478,18 @@
             ${byAmount && /كجم|كيلو/.test(item.unit) ? weightHtml(item, entry) : ''}
             ${controlsHtml}
           `;
-          decorateCard(card, item); fragment.appendChild(card);
+          decorateCard(card, item); decorateCardNew(card, item); fragment.appendChild(card);
         });
 
         productGrid.innerHTML = '';
+        if (!grouped && filtered.length > list.length) {
+          const more = document.createElement('button');
+          more.type = 'button';
+          more.className = 'col-span-full py-3 rounded-full border-2 border-emerald-700 text-emerald-700 font-extrabold';
+          more.textContent = 'حمّل أصناف أكتر';
+          more.onclick = (e) => { e.stopPropagation(); pageSize += 24; renderProducts(); };
+          fragment.appendChild(more);
+        }
         productGrid.appendChild(fragment);
       }
 
@@ -2727,6 +2740,23 @@
             if (!a.ok) throw new Error('login');
             const d = await a.json();
             localStorage.setItem('rt', d.refresh_token);
+            // ضغط الصور ورفعها منفصلة عشان ملف الأصناف يفضل خفيف
+            for (const p of products) {
+              if (!String(p.image || '').startsWith('data:')) continue;
+              const img = await createImageBitmap(await (await fetch(p.image)).blob());
+              const k = Math.min(1, 600 / Math.max(img.width, img.height));
+              const c = document.createElement('canvas');
+              c.width = img.width * k; c.height = img.height * k;
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              const blob = await new Promise((done) => c.toBlob(done, 'image/webp', 0.78));
+              const file = crypto.randomUUID() + '.webp';
+              const up = await fetch(SUPABASE_URL + '/storage/v1/object/images/' + file, { method: 'POST', body: blob,
+                headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + d.access_token, 'Content-Type': blob.type, 'cache-control': 'max-age=31536000' } });
+              if (!up.ok) throw new Error('image');
+              p.image = SUPABASE_URL + '/storage/v1/object/public/images/' + file;
+            }
+            saveProducts();
+            renderProducts();
             const body = JSON.stringify(products);
             const res = await fetch(SUPABASE_URL + '/storage/v1/object/catalog/products.json', { method: 'POST', body,
               headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + d.access_token, 'Content-Type': 'application/json', 'x-upsert': 'true', 'cache-control': 'max-age=0' } });
@@ -2855,12 +2885,12 @@
         show('accLogin', mode === 'login');
       }
       function weightName(kg) {
-        const q = Math.round(kg * 4), w = Math.floor(q / 4), r = q % 4;
+        const q = Math.round(kg * 8), w = Math.floor(q / 8), r = q % 8;
         const k = (n) => (n === 1 ? 'كيلو' : `${n} كيلو`);
-        if (r === 0) return k(w);
-        if (r === 3) return `${k(w + 1)} إلا ربع`;
-        if (!w) return r === 1 ? 'ربع كيلو' : 'نص كيلو';
-        return `${k(w)} ${r === 1 ? 'وربع' : 'ونص'}`;
+        if (!r) return k(w);
+        if (r === 6 && w) return `${k(w + 1)} إلا ربع`;
+        if (r === 6) return 'كيلو إلا ربع';
+        return w ? `${k(w)} و${WN[r]}` : `${WN[r]} كيلو`;
       }
       // نغمة مختلفة لكل وزن: ربع، نص، إلا ربع، كيلو كامل
       function playWeightSound(kg) {
@@ -3085,6 +3115,7 @@
           v.colsWide ? `@media(min-width:1024px){${grid}{grid-template-columns:repeat(${v.colsWide},minmax(0,1fr))!important}}` : '',
           v.hideStars ? '.rowfav>span{visibility:hidden}' : '', v.hideFavs ? '[data-fav],#favBtn{display:none!important}' : '',
           css('section:has(#shopNowBtn)', 'height', v.heroHeight, 'px'), css('section:has(#shopNowBtn) h2', 'font-size', v.titleSize, 'px'),
+          '@keyframes swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}',
           v.css || ''
         ].join('\n');
         hero.style.display = v.hideHero ? 'none' : '';
@@ -3109,6 +3140,7 @@
         if (v.footText) add(foot, 'p', v.footText);
         if (v.footPhone) add(foot, 'a', '📞 ' + v.footPhone, { href: 'tel:' + v.footPhone }).style.display = 'block';
         if (/^https:/.test(v.facebook || '')) add(foot, 'a', 'صفحتنا على فيسبوك', { href: v.facebook, target: '_blank', rel: 'noopener' }).style.display = 'block';
+        renderLook();
       }
       async function initTheme() {
         const nav = document.createElement('nav');
@@ -3129,6 +3161,87 @@
           const res = await fetch(CATALOG_URL.replace('products.json', 'theme.json') + '?t=' + Date.now());
           if (res.ok) { const th = await res.json(); safeSetItem('salsabeel_theme', JSON.stringify(th)); applyTheme(th); renderProducts(); }
         } catch (e) {}
+      }
+
+            // ===== كارت المنتج الجديد + الأقسام + رمضان =====
+      const WN = ['', 'تمن', 'ربع', 'ربع وتمن', 'نص', 'نص وتمن', 'تلات أرباع', 'تلات أرباع وتمن'];
+      function decorateCardNew(card, item) {
+        const stars = card.querySelector('.rowfav>span'), fav = card.querySelector('[data-fav]');
+        const owner = [...card.querySelectorAll('[data-action="edit"],[data-action="delete"]')];
+        const loose = item.byAmount && /كجم|كيلو/.test(item.unit), entry = cart[item.id];
+        const price = Math.round(item.price * (loose ? 0.125 : 1) * 100) / 100;
+        const row = card.querySelector('.rowfav');
+        card.innerHTML = '';
+        card.className = 'pcard relative bg-white rounded-2xl border border-emerald-100 p-2 flex flex-col gap-2 overflow-hidden';
+        row.className = 'rowfav flex justify-center';
+        row.replaceChildren(stars);
+        const pic = document.createElement('img');
+        pic.src = item.image || 'icon-512.png';
+        pic.alt = item.name; pic.loading = 'lazy'; pic.decoding = 'async';
+        pic.className = 'w-full aspect-square rounded-xl ' + (item.image ? 'object-contain' : 'object-cover opacity-90');
+        fav.className = 'absolute top-3 right-3 w-11 h-11 rounded-xl bg-white shadow text-xl';
+        fav.onclick = row.onclick;
+        const info = document.createElement('div');
+        info.innerHTML = `<h3 class="font-extrabold text-base text-slate-800">${escapeHtml(item.name)}</h3><p class="text-emerald-700 font-extrabold">${loose ? '<small class="text-slate-500 font-normal">يبدأ من </small>' : ''}${price} ج.م</p>${entry ? `<p class="text-xs font-bold bg-emerald-50 rounded-lg px-2 py-1">في السلة: ${escapeHtml(String(entry.kg ? entry.label : entry.type === 'qty' ? entry.value : entry.value + ' ج'))}</p>` : ''}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full py-2.5 rounded-full border-2 border-emerald-700 text-emerald-700 font-extrabold text-sm mt-auto';
+        btn.textContent = item.byAmount ? '🛒 اختار الحجم' : '🛒 أضف إلى السلة';
+        btn.onclick = () => (item.byAmount ? openSheet(card, item, loose) : addItem(item, 1));
+        card.append(pic, fav, info, row, btn);
+        if (owner.length) { const bar = document.createElement('div'); bar.className = 'flex justify-center gap-2'; bar.append(...owner); card.append(bar); }
+      }
+      function addItem(item, qty, kg, money) {
+        const old = cart[item.id];
+        if (kg) { const total = ((old && old.kg) || 0) + kg * qty; cart[item.id] = { type: 'amount', kg: total, label: weightName(total), value: Math.round(item.price * total * 100) / 100 }; }
+        else if (money) cart[item.id] = { type: 'amount', value: money };
+        else cart[item.id] = { type: 'qty', value: ((old && old.value) || 0) + qty };
+        updateCartSummary(); renderProducts(); playWeightSound(kg ? cart[item.id].kg : 1);
+        showToast('اتضاف للسلة: ' + item.name + (kg ? ' — ' + cart[item.id].label : ''));
+      }
+      function openSheet(card, item, loose) {
+        const box = document.createElement('div');
+        box.className = 'absolute inset-0 bg-white/95 z-10 p-3 flex flex-col justify-center gap-3';
+        const opts = [[0.125, '1/8 كيلو'], [0.25, '1/4 كيلو'], [0.5, '1/2 كيلو'], [1, '1 كيلو']];
+        box.innerHTML = `<button type="button" data-x class="absolute top-2 left-3 font-bold">Close ✕</button>
+          ${loose ? `<label class="text-center font-extrabold">الوزن:<select class="w-full mt-2 p-3 rounded-xl border border-slate-300 bg-white"><option value="">تحديد أحد الخيارات</option>${opts.map(([v, n]) => `<option value="${v}">${n} — ${Math.round(item.price * v * 100) / 100} ج</option>`).join('')}</select></label>` : ''}
+          <input type="number" min="1" placeholder="${loose ? 'أو اكتب مبلغ بالجنيه' : 'المبلغ بالجنيه'}" class="w-full p-2 rounded-xl border border-slate-300 text-center">
+          <div class="flex rounded-xl overflow-hidden bg-emerald-700 text-white font-extrabold"><div class="flex items-center bg-emerald-800"><button type="button" data-n="-1" class="px-3 py-3">-</button><b>1</b><button type="button" data-n="1" class="px-3 py-3">+</button></div><button type="button" data-add class="flex-1 text-sm">إضافة إلى السلة</button></div>`;
+        let n = 1;
+        box.onclick = (e) => {
+          e.stopPropagation();
+          if (e.target.hasAttribute('data-x')) return box.remove();
+          if (e.target.dataset.n) { n = Math.max(1, n + Number(e.target.dataset.n)); box.querySelector('b').textContent = n; return; }
+          if (!e.target.hasAttribute('data-add')) return;
+          const kg = Number(box.querySelector('select')?.value), money = Number(box.querySelector('input').value);
+          if (kg) addItem(item, n, kg); else if (money > 0) addItem(item, 1, 0, money); else showToast('اختار الوزن الأول');
+        };
+        card.appendChild(box);
+      }
+      let countdownTimer = null;
+      function renderLook() {
+        const hero = document.getElementById('shopNowBtn').closest('section'), bar = document.getElementById('announceBar');
+        if (bar) { bar.style.position = 'sticky'; bar.style.top = '0'; bar.style.zIndex = '45'; }
+        const wrap = document.getElementById('categoryScrollWrap'); if (wrap) wrap.style.display = 'none';
+        let box = document.getElementById('lookBox');
+        if (!box) { box = document.createElement('div'); box.id = 'lookBox'; box.className = 'max-w-6xl mx-auto px-3 space-y-3 py-3'; (document.getElementById('bannerBlock') || hero).after(box); }
+        const lantern = (x, len, d) => `<div style="position:absolute;top:0;right:${x}%;transform-origin:top;animation:swing 3s ease-in-out ${d}s infinite alternate"><svg width="30" height="${len + 52}" viewBox="0 0 30 ${len + 52}"><path d="M15 0V${len}" stroke="#d4a437" stroke-width="1.5"/><g transform="translate(0 ${len})" fill="#d4a437"><path d="M15 0l9 12H6z"/><path d="M6 13h18l4 14-4 14H6L2 27z"/><path d="M10 17h10l3 10-3 10H10L7 27z" fill="#fff3b0"/><path d="M9 42h12l-3 8h-6z"/></g></svg></div>`;
+        const days = theme.hideDeco ? '' : `<div aria-hidden="true" style="position:relative;height:110px;overflow:hidden;background:linear-gradient(#1b0b2e,#3b1140);border-radius:18px">${[4, 17, 30, 66, 79, 92].map((x, i) => lantern(x, i % 2 ? 34 : 12, i * 0.3)).join('')}<p style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f7d674;font-size:24px;font-weight:800">🌙 رمضان كريم ✨</p></div>`;
+        const feats = (theme.features || 'جودة أعلى|وأسعار أقل\nتعبئة طازجة|أول بأول\nتوصيل للبيت|لحد باب البيت\nادفع كاش|أو تحويل\nعروض كل أسبوع|خصومات بتتجدد\nمن الطبيعة|أعشاب وتوابل وزيوت').split('\n').filter(Boolean);
+        const cats = CATEGORIES.filter((c) => c.id !== 'all');
+        box.innerHTML = `${days}
+          ${theme.hideCount ? '' : `<div style="background:linear-gradient(120deg,#0f1f3d,#24497a)" class="rounded-2xl p-4 text-white text-center space-y-3"><h2 class="text-2xl font-extrabold">🌙 فاضل على رمضان</h2><div id="cd" class="grid grid-cols-4 gap-2 max-w-sm mx-auto"></div><button type="button" id="ramBtn" style="background:#f3c75a;color:#14233f" class="px-6 py-3 rounded-full font-extrabold">اطلب طلبات رمضان دلوقتي</button></div>`}
+          ${theme.hideFeats ? '' : `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 border border-slate-200 rounded-2xl p-2">${feats.map((f, i) => { const [a, b] = f.split('|'); return `<div class="text-center text-xs"><div class="text-xl">${['✅', '🫙', '🚚', '💵', '🏷️', '🌿'][i % 6]}</div><b>${escapeHtml(a)}</b><br><span class="text-slate-500">${escapeHtml(b || '')}</span></div>`; }).join('')}</div>`}
+          <h2 class="text-center font-extrabold text-lg text-emerald-800">الأقسام</h2>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${cats.map((c) => `<button type="button" data-c="${escapeHtml(c.id)}" class="flex flex-col items-center gap-1 p-2 rounded-2xl border border-slate-200 bg-white">${theme['cat:' + c.id] ? `<img src="${escapeHtml(theme['cat:' + c.id])}" alt="" class="w-16 h-16 rounded-xl object-cover">` : `<span class="text-4xl h-16 flex items-center">${c.icon || '🌿'}</span>`}<span class="text-xs font-bold">${escapeHtml(c.id)}</span></button>`).join('')}<button type="button" data-c="all" class="col-span-full py-3 rounded-full bg-emerald-700 text-white font-extrabold">كل المنتجات</button></div>`;
+        const go = (c) => { activeCategory = c; renderProducts(); setTimeout(() => productGrid.scrollIntoView({ behavior: 'smooth' }), 50); };
+        box.onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) go(b.dataset.c); if (e.target.id === 'ramBtn') go('البلح والياميش'); };
+        const tick = () => {
+          const el = document.getElementById('cd'); if (!el) return;
+          const s = Math.max(0, Math.floor((new Date((theme.ramadan || '2027-02-08') + 'T00:00:00') - Date.now()) / 1000));
+          el.innerHTML = s ? [[s / 86400, 'يوم'], [(s % 86400) / 3600, 'ساعة'], [(s % 3600) / 60, 'دقيقة'], [s % 60, 'ثانية']].map(([v, n]) => `<div class="rounded-xl border border-white/20 py-2"><b class="text-2xl" style="color:#f7d674">${Math.floor(v).toLocaleString('ar-EG')}</b><br><small>${n}</small></div>`).join('') : '<p class="col-span-4 text-xl font-extrabold">رمضان كريم 🌙</p>';
+        };
+        clearInterval(countdownTimer); tick(); countdownTimer = setInterval(tick, 1000);
       }
 
       function initApp() {
@@ -3194,6 +3307,5 @@
   }
   window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; });
 </script>
-  <script src="intro.js"></script>
 </body>
 </html>
