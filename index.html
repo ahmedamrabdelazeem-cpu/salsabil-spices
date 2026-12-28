@@ -41,6 +41,7 @@
   <style id="themeCss"></style>
   <link rel="preconnect" href="https://ugusahaucfooqzgewxbf.supabase.co" />
   <style>.pcard{content-visibility:auto;contain-intrinsic-size:auto 420px}</style>
+  <style>#totalCatalogBadge,#resultsSummary{display:none!important}</style>
 </head>
 <body class="min-h-screen flex flex-col pb-24">
 
@@ -1326,7 +1327,7 @@
       function getFilteredProducts() {
         const q = normalizeArabic(searchQuery);
         const list = products.filter((p) => {
-          const catMatch = activeCategory === 'all' || p.category === activeCategory;
+          const catMatch = q || activeCategory === 'all' || p.category === activeCategory; // البحث يشمل كل الأقسام
           if (!catMatch) return false;
           if (!q) return true;
           const hay = normalizeArabic(`${p.name} ${p.category} ${p.unit}`);
@@ -1348,6 +1349,9 @@
         clearSearchBtn.classList.toggle('hidden', !searchQuery.trim());
         const filtered = getFilteredProducts();
         const totalAll = products.length;
+        const searching = Boolean(searchQuery.trim()), lookEl = document.getElementById('lookBox'), heroEl = document.getElementById('shopNowBtn').closest('section');
+        if (lookEl) lookEl.style.display = searching ? 'none' : '';
+        heroEl.style.display = searching || theme.hideHero ? 'none' : '';
 
         // إظهار عدد الأصناف للتاجر فقط وإخفاؤه عن العميل
         if (isOwnerMode) {
@@ -3176,9 +3180,9 @@
         row.className = 'rowfav flex justify-center';
         row.replaceChildren(stars);
         const pic = document.createElement('img');
-        pic.src = item.image || 'icon-512.png';
+        pic.src = item.image || theme['cat:' + item.category] || 'icon-512.png';
         pic.alt = item.name; pic.loading = 'lazy'; pic.decoding = 'async';
-        pic.className = 'w-full aspect-square rounded-xl ' + (item.image ? 'object-contain' : 'object-cover opacity-90');
+        pic.className = 'w-full aspect-square rounded-xl ' + (item.image ? 'object-contain' : 'object-cover');
         fav.className = 'absolute top-3 right-3 w-11 h-11 rounded-xl bg-white shadow text-xl';
         fav.onclick = row.onclick;
         const info = document.createElement('div');
@@ -3221,7 +3225,11 @@
       let countdownTimer = null;
       function renderLook() {
         const hero = document.getElementById('shopNowBtn').closest('section'), bar = document.getElementById('announceBar');
-        if (bar) { bar.style.position = 'sticky'; bar.style.top = '0'; bar.style.zIndex = '45'; }
+        // الشريط والرأس يتثبتوا مع بعض فمايغطيش واحد على التاني
+        const head = document.querySelector('header');
+        let stack = document.getElementById('topStack');
+        if (!stack && bar) { stack = document.createElement('div'); stack.id = 'topStack'; stack.style.cssText = 'position:sticky;top:0;z-index:45'; bar.before(stack); stack.append(bar, head); }
+        head.style.setProperty('position', 'static', 'important');
         const wrap = document.getElementById('categoryScrollWrap'); if (wrap) wrap.style.display = 'none';
         let box = document.getElementById('lookBox');
         if (!box) { box = document.createElement('div'); box.id = 'lookBox'; box.className = 'max-w-6xl mx-auto px-3 space-y-3 py-3'; (document.getElementById('bannerBlock') || hero).after(box); }
@@ -3307,6 +3315,6 @@
   }
   window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; });
 </script>
-  <script src="intro.js"></script>
+<script src="intro.js"></script>
 </body>
 </html>
