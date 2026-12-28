@@ -35,7 +35,7 @@ d.id='intro';
 d.innerHTML=`<div class="door l"></div><div class="door r"></div><canvas></canvas>
 <div class="mid"><span class="f" style="right:8%">🏮</span><span class="f" style="left:8%">🏮</span>
 <div class="ring"><img src="icon-512.png" alt=""></div>
-<h1>عطارة سلسبيل</h1><p>🌙 نورتنا.. ورمضان كريم مقدمًا</p><button type="button" class="go">🌙 ادخل المتجر</button></div>
+<h1>عطارة سلسبيل</h1><p>🌙 نورتنا.. ورمضان كريم مقدمًا</p><small class="hint" hidden>🔊 المس الشاشة لتشغيل الصوت</small></div>
 <button type="button" class="skip">تخطي</button>`;
 document.body.appendChild(d);
 
@@ -58,13 +58,19 @@ const burst=()=>{bits=Array.from({length:180},()=>{const a=Math.random()*6.28,s=
 let done=false;
 const close=()=>{if(done)return;done=true;d.classList.add('open');d.querySelector('.skip').remove();
   setTimeout(()=>{on=false;d.remove();},1100);};
-// المتصفحات بتمنع الصوت قبل ما الزائر يضغط، فالانترو والصوت بيبدأوا مع الضغطة
-d.querySelector('.go').onclick=()=>{
-  sessionStorage.setItem('introSeen','1');
-  d.classList.add('playing');
-  music.play().catch(()=>{});
-  setTimeout(burst,800); setTimeout(burst,3600);
-  const timer=setTimeout(close,5900); // الأبواب تخلص فتح عند الثانية 7 مع نهاية الصوت
-  d.querySelector('.skip').onclick=()=>{ clearTimeout(timer); music.pause(); close(); };
-};
+// الانترو والأغنية يبدأوا على طول. لو المتصفح منع الصوت، أول لمسة تشغله من نفس اللحظة
+sessionStorage.setItem('introSeen','1');
+d.classList.add('playing');
+const start=Date.now();
+setTimeout(burst,800); setTimeout(burst,3600);
+const timer=setTimeout(close,5900);
+music.play().catch(()=>{
+  const hint=d.querySelector('.hint'); hint.hidden=false;
+  d.addEventListener('pointerup',(e)=>{
+    if(done || e.target.classList.contains('skip')) return;
+    music.currentTime=(Date.now()-start)/1000;
+    music.play().then(()=>{hint.hidden=true;}).catch(()=>{});
+  });
+});
+d.querySelector('.skip').onclick=()=>{ clearTimeout(timer); music.pause(); close(); };
 })();
