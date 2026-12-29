@@ -295,6 +295,7 @@
           <div>
             <label for="prodPriceInput" class="block text-xs font-bold text-slate-700 mb-1">السعر (ج.م)</label>
             <input id="prodPriceInput" type="number" step="0.5" min="0.5" required placeholder="26" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-emerald-600" />
+            <input id="prodOldPriceInput" type="number" step="0.5" min="0" placeholder="السعر قبل الخصم (للعروض)" class="w-full mt-2 px-3 py-2 rounded-lg border border-amber-400 text-sm outline-none" />
           </div>
           <div>
             <label for="prodUnitInput" class="block text-xs font-bold text-slate-700 mb-1">الوزن / الوحدة</label>
@@ -1878,6 +1879,7 @@
           editProductId.value = product.id;
           prodNameInput.value = product.name;
           prodPriceInput.value = product.price;
+          document.getElementById('prodOldPriceInput').value = product.oldPrice || '';
           prodUnitInput.value = product.unit;
           prodCategoryInput.value = product.category;
           prodByAmountInput.checked = isByAmountItem(product);
@@ -1888,6 +1890,7 @@
           editProductId.value = '';
           prodNameInput.value = '';
           prodPriceInput.value = '';
+          document.getElementById('prodOldPriceInput').value = '';
           prodUnitInput.value = '1 كجم';
           prodCategoryInput.value = 'البقالة';
           prodByAmountInput.checked = false;
@@ -2430,6 +2433,7 @@
         const idVal = editProductId.value ? Number(editProductId.value) : null;
         const name = prodNameInput.value.trim();
         const price = Number(prodPriceInput.value);
+        const oldPrice = Number(document.getElementById('prodOldPriceInput').value) || 0;
         const unit = prodUnitInput.value.trim();
         const category = prodCategoryInput.value;
         const byAmount = Boolean(prodByAmountInput.checked);
@@ -2443,12 +2447,12 @@
         if (idVal) {
           const idx = products.findIndex((p) => p.id === idVal);
           if (idx !== -1) {
-            products[idx] = { ...products[idx], name, price, unit, category, byAmount, image };
+            products[idx] = { ...products[idx], name, price, oldPrice, unit, category, byAmount, image };
             showToast('تم تحديث الصنف');
           }
         } else {
           const maxId = products.reduce((m, p) => Math.max(m, p.id), 0);
-          products.unshift({ id: maxId + 1, name, price, unit, category, byAmount, image, featured: true });
+          products.unshift({ id: maxId + 1, name, price, oldPrice, unit, category, byAmount, image, featured: true });
           showToast('تمت إضافة الصنف للكتالوج');
         }
         saveProducts();
@@ -3075,11 +3079,28 @@
         showToast(res.ok ? 'شكرًا على تقييمك ⭐' : 'تعذر حفظ التقييم');
         loadRatings();
       }
-      function showFavs() {
+      function showRecipes() {
+        const list = (theme.recipes || 'كركديه ساقع|كركديه، سكر|انقع الكركديه في مية ساقعة 4 ساعات، صفّيه وحلّيه وقدمه بالتلج.\nسحلب|سحلب، لبن، سكر، قرفة|دوّب السحلب في لبن بارد، ارفعه على نار هادية مع التقليب لحد ما يتقل، ورش قرفة.\nتتبيلة فراخ|كمون، كزبرة، بابريكا، ثوم|اخلط البهارات مع زيت وليمون، وتبّل الفراخ ساعتين قبل التسوية.').split('\n').map((l) => l.split('|')).filter((r) => r[0] && r[0].trim());
+        const box = document.createElement('div');
+        box.className = 'fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4';
+        box.style.zIndex = '100';
+        box.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-2 max-h-[80vh] overflow-y-auto"><div class="flex justify-between font-extrabold text-emerald-800"><span>🍲 وصفات</span><button type="button" data-x>✕</button></div>${list.map(([name, items, steps]) => `<details class="border border-slate-200 rounded-xl p-3"><summary class="font-bold cursor-pointer">${escapeHtml(name)}</summary><p class="text-xs my-2">المكونات (اضغط على المكوّن تلاقيه في المتجر):</p><div class="flex flex-wrap gap-1">${(items || '').split(/[،,]/).filter((x) => x.trim()).map((x) => `<button type="button" data-q="${escapeHtml(x.trim())}" class="px-3 py-1 rounded-full border border-emerald-700 text-emerald-800 text-xs">${escapeHtml(x.trim())}</button>`).join('')}</div><p class="text-sm mt-2">${escapeHtml(steps || '')}</p></details>`).join('')}</div>`;
+        box.onclick = (e) => {
+          if (e.target === box || e.target.hasAttribute('data-x')) return box.remove();
+          if (!e.target.dataset.q) return;
+          box.remove();
+          const input = document.querySelector('input[type="search"], #searchInput');
+          input.value = e.target.dataset.q;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          setTimeout(() => productGrid.scrollIntoView({ behavior: 'smooth' }), 300);
+        };
+        document.body.appendChild(box);
+      }
+      function showFavs(offers) {
         const names = getFavs();
         const box = document.createElement('div');
         box.className = 'fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4';
-        box.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-2 max-h-[80vh] overflow-y-auto"><div class="flex justify-between font-extrabold text-emerald-800"><span>❤️ المفضلة</span><button type="button" data-x>✕</button></div>${products.filter((p) => names.includes(p.name)).map((p) => `<div class="flex justify-between items-center border-b py-2 text-sm"><span>${escapeHtml(p.name)} — ${p.price} ج</span><button type="button" data-go="${p.id}" class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs">اطلبه</button></div>`).join('') || '<p class="text-sm">لسه مفيش أصناف. اضغط القلب على أي صنف.</p>'}</div>`;
+        box.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-2 max-h-[80vh] overflow-y-auto"><div class="flex justify-between font-extrabold text-emerald-800"><span>${offers ? '🔥 العروض والخصومات' : '❤️ المفضلة'}</span><button type="button" data-x>✕</button></div>${products.filter((p) => (offers ? p.oldPrice > p.price : names.includes(p.name))).map((p) => `<div class="flex justify-between items-center border-b py-2 text-sm"><span>${escapeHtml(p.name)} — ${p.price} ج${p.oldPrice > p.price ? ` <s class="text-slate-400">${p.oldPrice}</s>` : ''}</span><button type="button" data-go="${p.id}" class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-xs">اطلبه</button></div>`).join('') || (offers ? '<p class="text-sm">مفيش عروض دلوقتي، تابعنا قريب.</p>' : '<p class="text-sm">لسه مفيش أصناف. اضغط القلب على أي صنف.</p>')}</div>`;
         box.onclick = (e) => {
           if (e.target === box || e.target.hasAttribute('data-x')) return box.remove();
           const p = products.find((x) => x.id === Number(e.target.dataset.go));
@@ -3152,13 +3173,15 @@
         nav.id = 'quickNav';
         nav.className = 'flex justify-center gap-10 py-2 bg-white border-b border-emerald-100 text-emerald-800';
         const item = (id, icon, text) => `<button id="${id}" type="button" class="flex flex-col items-center text-xs font-bold gap-0.5"><span class="text-xl">${icon}</span>${text}</button>`;
-        nav.innerHTML = item('favBtn', '❤️', 'المفضلة');
+        nav.innerHTML = item('recipesBtn', '🍲', 'وصفات') + item('offersBtn', '🔥', 'العروض') + item('favBtn', '❤️', 'المفضلة');
         document.querySelector('header').after(nav);
         const acc = document.getElementById('accountBtn');
         acc.className = 'flex flex-col items-center text-xs font-bold gap-0.5';
         acc.innerHTML = '<span class="text-xl">👤</span>حسابي';
         nav.appendChild(acc);
-        document.getElementById('favBtn').onclick = showFavs;
+        document.getElementById('favBtn').onclick = () => showFavs(false);
+        document.getElementById('recipesBtn').onclick = showRecipes;
+        document.getElementById('offersBtn').onclick = () => showFavs(true);
         applyTheme(readJson('salsabeel_theme', {}));
         window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.theme) { applyTheme(e.data.theme); renderProducts(); } });
         renderProducts(); loadRatings();
@@ -3187,7 +3210,7 @@
         fav.className = 'absolute top-3 right-3 w-11 h-11 rounded-xl bg-white shadow text-xl';
         fav.onclick = row.onclick;
         const info = document.createElement('div');
-        info.innerHTML = `<h3 class="font-extrabold text-base text-slate-800">${escapeHtml(item.name)}</h3><p class="text-emerald-700 font-extrabold">${loose ? '<small class="text-slate-500 font-normal">يبدأ من </small>' : ''}${price} ج.م</p>${entry ? `<p class="text-xs font-bold bg-emerald-50 rounded-lg px-2 py-1">في السلة: ${escapeHtml(String(entry.kg ? entry.label : entry.type === 'qty' ? entry.value : entry.value + ' ج'))}</p>` : ''}`;
+        info.innerHTML = `<h3 class="font-extrabold text-base text-slate-800">${escapeHtml(item.name)}</h3><p class="text-emerald-700 font-extrabold">${loose ? '<small class="text-slate-500 font-normal">يبدأ من </small>' : ''}${price} ج.م${item.oldPrice > item.price ? ` <s class="text-slate-400 font-normal text-sm">${Math.round(item.oldPrice * (loose ? 0.125 : 1) * 100) / 100}</s> <span class="text-xs bg-amber-400 text-slate-900 rounded-full px-2 py-0.5">خصم ${Math.round((1 - item.price / item.oldPrice) * 100)}%</span>` : ''}</p>${entry ? `<p class="text-xs font-bold bg-emerald-50 rounded-lg px-2 py-1">في السلة: ${escapeHtml(String(entry.kg ? entry.label : entry.type === 'qty' ? entry.value : entry.value + ' ج'))}</p>` : ''}`;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'w-full py-2.5 rounded-full border-2 border-emerald-700 text-emerald-700 font-extrabold text-sm mt-auto';
