@@ -1329,7 +1329,7 @@
       function getFilteredProducts() {
         const q = normalizeArabic(searchQuery);
         const list = products.filter((p) => {
-          const catMatch = q || activeCategory === 'all' || p.category === activeCategory; // البحث يشمل كل الأقسام
+          const catMatch = activeCategory === '__offers' ? p.oldPrice > p.price : q || activeCategory === 'all' || p.category === activeCategory; // البحث يشمل كل الأقسام
           if (!catMatch) return false;
           if (!q) return true;
           const hay = normalizeArabic(`${p.name} ${p.category} ${p.unit}`);
@@ -1354,6 +1354,11 @@
         const searching = Boolean(searchQuery.trim()), lookEl = document.getElementById('lookBox'), heroEl = document.getElementById('shopNowBtn').closest('section');
         if (lookEl) lookEl.style.display = searching ? 'none' : '';
         heroEl.style.display = searching || theme.hideHero ? 'none' : '';
+        const offersPage = activeCategory === '__offers';
+        if (offersPage) { heroEl.style.display = 'none'; if (lookEl) lookEl.style.display = 'none'; }
+        let title = document.getElementById('pageTitle');
+        if (!title) { title = document.createElement('div'); title.id = 'pageTitle'; productGrid.before(title); }
+        title.innerHTML = offersPage ? `<div class="flex justify-between items-center py-3"><h2 class="text-xl font-extrabold text-emerald-800">🔥 العروض والخصومات</h2><a href="#" class="px-4 py-2 rounded-full bg-emerald-700 text-white text-sm font-bold">رجوع للمتجر</a></div>${filtered.length ? '' : '<p class="text-center py-6">مفيش عروض دلوقتي، تابعنا قريب.</p>'}` : '';
 
         // إظهار عدد الأصناف للتاجر فقط وإخفاؤه عن العميل
         if (isOwnerMode) {
@@ -3082,19 +3087,26 @@
       function showRecipes() {
         const list = (theme.recipes || 'كركديه ساقع|كركديه، سكر|انقع الكركديه في مية ساقعة 4 ساعات، صفّيه وحلّيه وقدمه بالتلج.\nسحلب|سحلب، لبن، سكر، قرفة|دوّب السحلب في لبن بارد، ارفعه على نار هادية مع التقليب لحد ما يتقل، ورش قرفة.\nتتبيلة فراخ|كمون، كزبرة، بابريكا، ثوم|اخلط البهارات مع زيت وليمون، وتبّل الفراخ ساعتين قبل التسوية.').split('\n').map((l) => l.split('|')).filter((r) => r[0] && r[0].trim());
         const box = document.createElement('div');
-        box.className = 'fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4';
-        box.style.zIndex = '100';
-        box.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-2 max-h-[80vh] overflow-y-auto"><div class="flex justify-between font-extrabold text-emerald-800"><span>🍲 وصفات</span><button type="button" data-x>✕</button></div>${list.map(([name, items, steps]) => `<details class="border border-slate-200 rounded-xl p-3"><summary class="font-bold cursor-pointer">${escapeHtml(name)}</summary><p class="text-xs my-2">المكونات (اضغط على المكوّن تلاقيه في المتجر):</p><div class="flex flex-wrap gap-1">${(items || '').split(/[،,]/).filter((x) => x.trim()).map((x) => `<button type="button" data-q="${escapeHtml(x.trim())}" class="px-3 py-1 rounded-full border border-emerald-700 text-emerald-800 text-xs">${escapeHtml(x.trim())}</button>`).join('')}</div><p class="text-sm mt-2">${escapeHtml(steps || '')}</p></details>`).join('')}</div>`;
+        box.id = 'recipesPage';
+        box.style.cssText = 'position:fixed;inset:0;z-index:60;overflow-y:auto;background:#fff';
+        const match = (word) => products.filter((p) => normalizeArabic(p.name).includes(normalizeArabic(word))).slice(0, 4);
+        box.innerHTML = `<div class="max-w-2xl mx-auto p-4 space-y-4"><div class="flex justify-between items-center"><h2 class="text-xl font-extrabold text-emerald-800">🍲 وصفات</h2><a href="#" class="px-4 py-2 rounded-full bg-emerald-700 text-white text-sm font-bold">رجوع للمتجر</a></div>${list.map(([name, items, steps]) => `<article class="border border-emerald-100 rounded-2xl p-4 space-y-2"><h3 class="font-extrabold text-lg">${escapeHtml(name)}</h3><p class="text-sm">${escapeHtml(steps || '')}</p><p class="text-xs font-bold text-emerald-800">منتجات الوصفة:</p><div class="grid grid-cols-2 gap-2">${(items || '').split(/[،,]/).map((x) => x.trim()).filter(Boolean).flatMap((x) => match(x).slice(0, 2)).map((p) => `<button type="button" data-q="${escapeHtml(p.name)}" class="rounded-xl border border-slate-200 p-2 text-xs text-center"><img src="${escapeHtml(p.image || theme['cat:' + p.category] || 'icon-192.png')}" alt="" loading="lazy" class="w-full aspect-square object-cover rounded-lg"><b class="block mt-1">${escapeHtml(p.name)}</b><span class="text-emerald-700">اطلبه</span></button>`).join('')}</div></article>`).join('')}</div>`;
         box.onclick = (e) => {
-          if (e.target === box || e.target.hasAttribute('data-x')) return box.remove();
-          if (!e.target.dataset.q) return;
-          box.remove();
+          const b = e.target.closest('[data-q]');
+          if (!b) return;
+          location.hash = '';
           const input = document.querySelector('input[type="search"], #searchInput');
-          input.value = e.target.dataset.q;
+          input.value = b.dataset.q;
           input.dispatchEvent(new Event('input', { bubbles: true }));
           setTimeout(() => productGrid.scrollIntoView({ behavior: 'smooth' }), 300);
         };
         document.body.appendChild(box);
+      }
+      function route() {
+        document.getElementById('recipesPage')?.remove();
+        if (location.hash === '#offers') { activeCategory = '__offers'; renderProducts(); window.scrollTo(0, 0); }
+        else if (activeCategory === '__offers') { activeCategory = 'all'; renderProducts(); }
+        if (location.hash === '#recipes') showRecipes();
       }
       function showFavs(offers) {
         const names = getFavs();
@@ -3180,11 +3192,12 @@
         acc.innerHTML = '<span class="text-xl">👤</span>حسابي';
         nav.appendChild(acc);
         document.getElementById('favBtn').onclick = () => showFavs(false);
-        document.getElementById('recipesBtn').onclick = showRecipes;
-        document.getElementById('offersBtn').onclick = () => showFavs(true);
+        document.getElementById('recipesBtn').onclick = () => { location.hash = 'recipes'; };
+        window.addEventListener('hashchange', route);
+        document.getElementById('offersBtn').onclick = () => { location.hash = 'offers'; };
         applyTheme(readJson('salsabeel_theme', {}));
         window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.theme) { applyTheme(e.data.theme); renderProducts(); } });
-        renderProducts(); loadRatings();
+        renderProducts(); loadRatings(); route();
         try {
           const res = await fetch(CATALOG_URL.replace('products.json', 'theme.json') + '?t=' + Date.now());
           if (res.ok) { const th = await res.json(); safeSetItem('salsabeel_theme', JSON.stringify(th)); applyTheme(th); renderProducts(); }
