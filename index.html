@@ -2150,6 +2150,12 @@
         renderProducts();
       }
 
+      // الزرار مايظهرش غير على المتصفح اللي مسجّل فيه دخول من admin.html
+      const showOwnerButton = () => { ownerModeToggleBtn.style.display = safeGetItem('rt') ? '' : 'none'; };
+      showOwnerButton();
+      window.addEventListener('pageshow', showOwnerButton);
+      window.addEventListener('storage', showOwnerButton);
+
       ownerModeToggleBtn.addEventListener('click', async () => {
         if (isOwnerMode) {
           isOwnerMode = false;
