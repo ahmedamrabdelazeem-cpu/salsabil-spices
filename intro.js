@@ -34,7 +34,7 @@ const d=document.createElement('div');
 d.id='intro';
 d.innerHTML=`<div class="door l"></div><div class="door r"></div><canvas></canvas>
 <div class="mid"><span class="f" style="right:8%">🏮</span><span class="f" style="left:8%">🏮</span>
-<div class="ring"><img src="icon-512.png" alt=""></div>
+<div class="ring"><img src="icon-192.png" alt=""></div>
 <h1>عطارة سلسبيل</h1><p>🌙 نورتنا.. ورمضان كريم مقدمًا</p><small class="hint" hidden>🔊 المس الشاشة لتشغيل الصوت</small></div>
 <button type="button" class="skip">تخطي</button>`;
 document.body.appendChild(d);
