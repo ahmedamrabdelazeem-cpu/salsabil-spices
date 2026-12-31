@@ -3221,7 +3221,7 @@
         const opts = [[0.125, '1/8 كيلو'], [0.25, '1/4 كيلو'], [0.5, '1/2 كيلو'], [1, '1 كيلو']];
         box.innerHTML = `<button type="button" data-x class="absolute top-2 left-3 font-bold">Close ✕</button>
           ${loose ? `<label class="text-center font-extrabold">الوزن:<select class="w-full mt-2 p-3 rounded-xl border border-slate-300 bg-white"><option value="">تحديد الكمية</option>${opts.map(([v, n]) => `<option value="${v}">${n} — ${Math.round(item.price * v * 100) / 100} ج</option>`).join('')}</select></label>` : ''}
-          <input type="number" min="1" placeholder="${loose ? 'أو اكتب مبلغ بالجنيه' : 'المبلغ بالجنيه'}" class="w-full p-2 rounded-xl border border-slate-300 text-center">
+          <input type="number" min="1" placeholder="${loose ? 'المبلغ بالجنيه' : 'المبلغ بالجنيه'}" class="w-full p-2 rounded-xl border border-slate-300 text-center">
           <div class="flex rounded-xl overflow-hidden bg-emerald-700 text-white font-extrabold"><div class="flex items-center bg-emerald-800"><button type="button" data-n="-1" class="px-3 py-3">-</button><b>1</b><button type="button" data-n="1" class="px-3 py-3">+</button></div><button type="button" data-add class="flex-1 text-sm">إضافة إلى السلة</button></div>`;
         let n = 1;
         box.onclick = (e) => {
