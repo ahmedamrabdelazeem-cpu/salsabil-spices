@@ -3216,7 +3216,6 @@ if (announce) {
   const text = `🌿 ${announce} 🌿`;
   for (let i = 0; i < 4; i++) add(track, 'span', text);
 }
-        }
         const banner = block('bannerBlock', (el) => hero.after(el));
         if (v.bannerImg) add(banner, 'img', '', { src: v.bannerImg, alt: '' }).style.width = '100%';
         if (v.bannerText) add(banner, 'p', v.bannerText).style.cssText = 'text-align:center;font-weight:800;padding:10px';
