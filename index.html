@@ -3194,27 +3194,6 @@
         const block = (id, place) => { let el = $(id); if (!el) { el = document.createElement('div'); el.id = id; place(el); } el.replaceChildren(); el.removeAttribute('style'); return el; };
         const add = (el, tag, text, attrs = {}) => { const c = document.createElement(tag); c.textContent = text || ''; Object.assign(c, attrs); el.appendChild(c); return c; };
        const bar = block('announceBar', (el) => header.before(el));
-const announce = v.announce ?? 'نورت عطارة سلسبيل اطلب دلوقتي وهنوصلك خلال دقائق';
-if (announce) {
-  bar.setAttribute('data-nosnippet', '');
-  bar.style.cssText = 'width:100%;overflow:hidden;background:linear-gradient(90deg,#d4a017,#f4c430,#d4a017);color:#5c141d;padding:8px 0;direction:ltr;white-space:nowrap;border-bottom:1px solid rgba(92,20,29,0.2);';
-
-  if (!document.getElementById('salsabilTickerStyle')) {
-    const st = document.createElement('style');
-    st.id = 'salsabilTickerStyle';
-    st.textContent = `
-      @keyframes salsabilScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-      #announceBar .ticker-track { display:inline-flex; gap:48px; font-weight:800; font-size:14px; animation:salsabilScroll 18s linear infinite; }
-      #announceBar:hover .ticker-track { animation-play-state:paused; }
-      #announceBar .ticker-track span { direction:rtl; }
-      body.favs-page #announceBar { display:none !important; }
-    `;
-    document.head.appendChild(st);
-  }
-
-  const track = add(bar, 'div', '', { className: 'ticker-track' });
-  const text = `🌿 ${announce} 🌿`;
-  for (let i = 0; i < 4; i++) add(track, 'span', text);
 }
         const banner = block('bannerBlock', (el) => hero.after(el));
         if (v.bannerImg) add(banner, 'img', '', { src: v.bannerImg, alt: '' }).style.width = '100%';
