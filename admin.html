@@ -3,12 +3,12 @@
 <style>body{font-family:system-ui,Tahoma,sans-serif;background:#fff;color:#222;max-width:640px;margin:auto;padding:16px}h1{color:#701a32;font-size:20px}input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #ccc}input{width:100%;box-sizing:border-box;margin-bottom:8px}button{background:#701a32;color:#fff;border:0}article{border:1px solid #eabfc9;border-radius:12px;padding:12px;margin:10px 0}.new{background:#fbf2f4;border-color:#701a32}</style></head><body>
 <h1>طلبات المتجر</h1>
 <div id="login"><input id="email" type="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="الباسورد"><button id="go">دخول</button><p id="msg"></p></div>
-<div id="app" hidden><button id="ref">تحديث</button> <button id="out">خروج</button><details><summary>تغيير باسورد عميل</summary><input id="rp" type="tel" placeholder="رقم العميل"><input id="rw" type="text" placeholder="الباسورد الجديد (6 حروف على الأقل)"><button id="rb">تغيير</button></details><div id="list"></div></div>
+<div id="app" hidden><button id="ref">تحديث</button> <button id="out">خروج</button><details><summary>تغيير باسورد عميل</summary><input id="rp" type="tel" placeholder="رقم العميل"><input id="rw" type="text" placeholder="الباسورد الجديد (6 حروف على الأقل)"><button id="rb">تغيير</button></details><details><summary>أكواد الخصم</summary><input id="pc" placeholder="الكود"><input id="pp" type="number" min="1" max="90" placeholder="نسبة الخصم %"><label>من<input id="ps" type="date"></label><label>إلى<input id="pe" type="date"></label><button id="padd">إضافة الكود</button><div id="pl"></div></details><div id="list"></div></div>
 <script>
 const URL_='https://ugusahaucfooqzgewxbf.supabase.co', KEY='sb_publishable_WhLEE0s4DRJ3ny7bX7mJow_fPWD6hI8';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const S={new:'جديد',confirmed:'تم التأكيد',delivered:'تم التسليم',cancelled:'ملغي'};
+const S={new:'جديد',confirmed:'تم التأكيد والتجهيز',out:'خرج للتوصيل',delivered:'تم التسليم',cancelled:'ملغي'};
 let token='', timer;
 async function auth(type,body){
   const r=await fetch(URL_+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -19,16 +19,20 @@ async function api(path,opt={},retry=true){
   const r=await fetch(URL_+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}});
   if(r.status===401&&retry&&await auth('refresh_token',{refresh_token:localStorage.getItem('rt')})) return api(path,opt,false);
   if(!r.ok) throw new Error(r.status+' '+(await r.text()).slice(0,200));
-  return r.status===204?null:r.json();
+  const t=await r.text(); return t?JSON.parse(t):null;
 }
 const norm=v=>{let d=String(v||'').replace(/[^\d]/g,'');if(d.startsWith('0020'))return d.slice(4);if(d.startsWith('20')&&d.length>=12)return d.slice(2);if(d.startsWith('0')&&d.length===11)return d.slice(1);return d;};
-const M={new:'وصلنا طلبك',confirmed:'تم تأكيد طلبك',delivered:'تم تسليم طلبك',cancelled:'تم إلغاء طلبك'};
+const M={new:'وصلنا طلبك',confirmed:'تم تأكيد وتجهيز طلبك',out:'طلبك خرج للتوصيل',delivered:'تم تسليم طلبك',cancelled:'تم إلغاء طلبك'};
 const wa=o=>'https://wa.me/20'+norm(o.phone)+'?text='+encodeURIComponent(`أهلاً ${o.name}، ${M[o.status]} من عطارة سلسبيل. الإجمالي ${o.total} ج.م`);
 // فحص الإجمالي: بنحسبه من أسعار المتجر ونقارنه باللي العميل بعته
 const DELIVERY=20, WN=['','تمن','ربع','ربع وتمن','نص','نص وتمن','تلات أرباع','تلات أرباع وتمن'];
 function weightName(kg){const q=Math.round(kg*8),w=Math.floor(q/8),r=q%8,k=n=>n===1?'كيلو':`${n} كيلو`;if(!r)return k(w);if(r===6&&w)return `${k(w+1)} إلا ربع`;if(r===6)return 'كيلو إلا ربع';return w?`${k(w)} و${WN[r]}`:`${WN[r]} كيلو`;}
 const KG=new Map(); for(let q=1;q<=4000;q++) KG.set(weightName(q/8),q/8);
-let catalog=[];
+let catalog=[], promos=[];
+async function loadPromos(){
+  promos=await api('promos?select=*&order=ends.desc').catch(()=>[]);
+  $('pl').innerHTML=promos.map(p=>`<p><b>${esc(p.code)}</b> — ${p.percent}% من ${p.starts} لـ ${p.ends} <button data-del="${esc(p.code)}">مسح</button></p>`).join('');
+}
 function expected(o){
   if(!catalog.length||!Array.isArray(o.items)||!o.items.length) return null;
   let sum=0;
@@ -41,6 +45,9 @@ function expected(o){
     else if(KG.has(qty)) sum+=Math.round(prices[0]*KG.get(qty)*100)/100;
     else return null;
   }
+  const day=new Date(o.created_at).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+  const p=promos.find(p=>p.code===o.promo&&day>=p.starts&&day<=p.ends);
+  if(p) sum-=Math.round(sum*p.percent)/100;
   return Math.round((sum+DELIVERY)*100)/100;
 }
 function check(o){
@@ -53,18 +60,21 @@ async function load(){
   try{
     const rows=await api('orders?select=*&order=created_at.desc&limit=100');
     catalog=await fetch(URL_+'/storage/v1/object/public/catalog/products.json?t='+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]);
+    await loadPromos();
     ok=new Set((await api('verified?select=user_id').catch(()=>[])).map(v=>v.user_id));
     const n=rows.filter(o=>o.status==='new').length;
     if(seen!==null&&rows[0]&&rows[0].id>seen){ try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.start();o.stop(c.currentTime+.6);}catch(x){} }
     seen=rows[0]?rows[0].id:0;
     document.title=(n?'('+n+') ':'')+'طلبات عطارة سلسبيل';
     if(document.activeElement.tagName==='SELECT') return;
-    $('list').innerHTML=rows.map(o=>`<article class="${o.status==='new'?'new':''}"><b>${esc(o.name)}</b> — <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small>${esc(new Date(o.created_at).toLocaleString('ar-EG'))}</small><br>${esc(o.address)}<br>${esc(o.notes)}<ul>${(Array.isArray(o.items)?o.items:[]).map(i=>`<li>${esc(i.name)} — ${esc(i.qty)}</li>`).join('')}</ul><b>${esc(o.total)} ج.م</b>${check(o)} 💳 ${esc(o.payment)} ${o.receipt?`<button data-r="${esc(o.receipt)}">صورة التحويل</button>`:''} <select data-id="${o.id}">${Object.entries(S).map(([k,v])=>`<option value="${k}" ${k===o.status?'selected':''}>${v}</option>`).join('')}</select> <a href="${wa(o)}" target="_blank">بلّغ العميل</a> ${!o.user_id?'':ok.has(o.user_id)?'<small>✔ رقم مؤكد</small>':`<button data-v="${esc(o.user_id)}">أكدت الرقم بالتليفون</button>`}</article>`).join('')||'<p>مفيش طلبات لسه</p>';
+    $('list').innerHTML=rows.map(o=>`<article class="${o.status==='new'?'new':''}"><b>${esc(o.name)}</b> — <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br><small>${esc(new Date(o.created_at).toLocaleString('ar-EG'))}</small><br>${esc(o.address)}<br>${esc(o.notes)}<ul>${(Array.isArray(o.items)?o.items:[]).map(i=>`<li>${esc(i.name)} — ${esc(i.qty)}</li>`).join('')}</ul><b>${esc(o.total)} ج.م</b>${check(o)} 💳 ${esc(o.payment)} ${o.promo?'🎟️ '+esc(o.promo):''} ${o.receipt?`<button data-r="${esc(o.receipt)}">صورة التحويل</button>`:''} <select data-id="${o.id}">${Object.entries(S).map(([k,v])=>`<option value="${k}" ${k===o.status?'selected':''}>${v}</option>`).join('')}</select> <a href="${wa(o)}" target="_blank">بلّغ العميل</a> ${!o.user_id?'':ok.has(o.user_id)?'<small>✔ رقم مؤكد</small>':`<button data-v="${esc(o.user_id)}">أكدت الرقم بالتليفون</button>`}</article>`).join('')||'<p>مفيش طلبات لسه</p>';
   }catch(e){ $('list').textContent='تعذر تحميل الطلبات، اعمل خروج وادخل تاني'; }
 }
 function start(){ $('login').hidden=true; $('app').hidden=false; load(); timer=setInterval(load,30000); }
 $('go').onclick=async()=>{ (await auth('password',{email:$('email').value.trim(),password:$('pass').value}))?start():$('msg').textContent='الإيميل أو الباسورد غلط'; };
 $('ref').onclick=load;
+$('padd').onclick=async()=>{ try{ await api('promos',{method:'POST',body:JSON.stringify({code:$('pc').value.trim().toUpperCase(),percent:Number($('pp').value),starts:$('ps').value,ends:$('pe').value})}); loadPromos(); }catch(e){ alert('ماتضافش: '+e.message); } };
+$('pl').onclick=async e=>{ const c=e.target.dataset.del; if(c){ await api('promos?code=eq.'+encodeURIComponent(c),{method:'DELETE'}).catch(x=>alert(x.message)); loadPromos(); } };
 $('list').onclick=async e=>{ const r=e.target.dataset.r;
   if(r){ try{ const d=await (await fetch(URL_+'/storage/v1/object/sign/receipts/'+r,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{"expiresIn":300}'})).json();
       const box=document.createElement('div'); box.style.cssText='position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center';
