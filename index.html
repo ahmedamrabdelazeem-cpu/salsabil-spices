@@ -3143,7 +3143,7 @@
           css('header', 'background', v.headerBg), css('header,header h1', 'color', v.headerText),
           v.sticky ? 'header{position:sticky;top:0;z-index:30}' : '',
           css('header img', 'height', v.logoSize, 'px'),
-          css('#quickNav', 'background', v.navBg), css('#quickNav', 'color', v.navText),
+          css('#botNav', 'background', v.navBg), css('#botNav button:not(.on)', 'color', v.navText),
           css('button.bg-emerald-700', 'background-color', v.btnBg), css('button.bg-emerald-700', 'color', v.btnText), css('button', 'border-radius', v.btnRadius, 'px'),
           css(grid + ' h2', 'background', v.ribbonBg), css(grid + ' h2', 'color', v.ribbonText), css(grid + ' h2', 'border-radius', v.ribbonRadius, 'px'),
           css('.pcard', 'background', v.cardBg), css('.pcard', 'border-color', v.cardBorder), css('.pcard', 'border-radius', v.radius, 'px'),
@@ -3180,21 +3180,102 @@
         if (/^https:/.test(v.facebook || '')) add(foot, 'a', 'صفحتنا على فيسبوك', { href: v.facebook, target: '_blank', rel: 'noopener' }).style.display = 'block';
         renderLook();
       }
-      async function initTheme() {
+      // الشريط السفلي وصفحة الملف الشخصي
+      function buildBottomNav() {
+        const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+        const I = {
+          home: '<path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/>',
+          cats: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+          cart: '<path d="M5 8h14l-1 13H6zM9 10V6a3 3 0 0 1 6 0v4"/>',
+          fav: '<path d="M12 20s-9-5.5-9-11.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 14.500 12 20 12 20z"/>',
+          me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+          truck: '<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+          bell: '<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
+          share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.500l6.8 4"/>',
+          phone: '<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/>',
+          chat: '<path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/>',
+          offer: '<path d="M3 3h8l10 10-8 8L3 11zM7.500 7.500h.01"/>',
+          pot: '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 3v3M15 3v3"/>'
+        };
+        const $ = (id) => document.getElementById(id);
+        const style = document.createElement('style');
+        style.textContent = `#bottomCartBar,#accountBtn{display:none!important}
+#botNav{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;z-index:47;display:grid;grid-template-columns:repeat(5,1fr);background:#f8f9fb;color:#6b7280;border-radius:28px;box-shadow:0 4px 18px #0002;padding:4px 6px}
+#botNav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 0 8px;font-size:12px;font-weight:600;white-space:nowrap}
+#botNav button.on{color:var(--brand)}
+#botNav button.on::before{content:'';position:absolute;top:2px;width:30px;height:4px;border-radius:4px;background:var(--brand)}
+#botNav svg{width:25px;height:25px}#botNav button.on svg{stroke-width:2.6}
+#botBadge{position:absolute;top:6px;right:calc(50% - 20px);min-width:18px;border-radius:99px;background:#fbbf24;color:#111;font-size:11px;font-weight:800;text-align:center}
+#me{position:fixed;inset:0;z-index:46;overflow-y:auto;background:#fff;color:#111;padding:16px 16px 110px}
+#me>div{max-width:560px;margin:auto}
+#me .top{background:color-mix(in srgb,var(--brand) 9%,#fff);border-radius:26px;padding:20px}
+#me .top button{width:100%;padding:12px;margin-top:10px;border-radius:12px!important;border:2px solid var(--brand);font-weight:800;color:var(--brand)}
+#me .top button.main{background:var(--brand);color:#fff}
+#me .list{background:#f8f9fb;border-radius:24px;box-shadow:0 4px 14px #0001;overflow:hidden}
+#me .list button,#me .list a{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-bottom:1px solid #eee;font-weight:800;text-align:right;border-radius:0!important}
+#me .list i{display:flex;padding:10px;border-radius:12px;color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,#fff)}
+#me .list svg{width:22px;height:22px}#me .list b{flex:1}
+.modal-backdrop{z-index:55!important}#toastEl{z-index:70!important}#installBtn{bottom:96px!important}`;
+        document.head.appendChild(style);
         const nav = document.createElement('nav');
-        nav.id = 'quickNav';
-        nav.className = 'flex justify-center gap-10 py-2 bg-white border-b border-emerald-100 text-emerald-800';
-        const item = (id, icon, text) => `<button id="${id}" type="button" class="flex flex-col items-center text-xs font-bold gap-0.5"><span class="text-xl">${icon}</span>${text}</button>`;
-        nav.innerHTML = item('recipesBtn', '🍲', 'وصفات') + item('offersBtn', '🔥', 'العروض') + item('favBtn', '❤️', 'المفضلة');
-        document.querySelector('header').after(nav);
-        const acc = document.getElementById('accountBtn');
-        acc.className = 'flex flex-col items-center text-xs font-bold gap-0.5';
-        acc.innerHTML = '<span class="text-xl">👤</span>حسابي';
-        nav.appendChild(acc);
-        document.getElementById('favBtn').onclick = () => showFavs(false);
-        document.getElementById('recipesBtn').onclick = () => { location.hash = 'recipes'; };
+        nav.id = 'botNav';
+        nav.innerHTML = [['homeBtn', 'home', 'الرئيسية'], ['catsBtn', 'cats', 'الأقسام'], ['cartNavBtn', 'cart', 'سلة الشراء'], ['favBtn', 'fav', 'المفضلة'], ['meBtn', 'me', 'الملف الشخصي']]
+          .map(([id, icon, text]) => `<button id="${id}" type="button">${svg(I[icon])}<span>${text}</span></button>`).join('');
+        document.body.appendChild(nav);
+        const mark = (id) => nav.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.id === id));
+        const closeMe = () => $('me')?.remove();
+        const goStore = () => { closeMe(); if (location.hash) location.hash = ''; };
+
+        const badge = document.createElement('span');
+        badge.id = 'botBadge';
+        $('cartNavBtn').appendChild(badge);
+        const count = $('cartCountBadge');
+        const sync = () => { badge.textContent = count.textContent; badge.style.display = Number(count.textContent) ? '' : 'none'; };
+        new MutationObserver(sync).observe(count, { childList: true, characterData: true, subtree: true });
+        sync();
+
+        const openAccount = (mode) => { $('accountBtn').click(); if (mode) setAccMode(mode); };
+        function showMe() {
+          closeMe();
+          const phone = getLocalStorePhone(), s = getSession();
+          const row = (key, icon, text, href) => {
+            const tag = href ? 'a' : 'button';
+            return `<${tag} ${href ? `href="${href}"` : 'type="button"'} data-k="${key}"><i>${svg(I[icon])}</i><b>${text}</b><span>‹</span></${tag}>`;
+          };
+          const page = document.createElement('div');
+          page.id = 'me';
+          page.innerHTML = `<div><div class="top"><h2 style="font-size:24px;font-weight:800">${escapeHtml($('storeTitleDisplay').textContent)}</h2><p style="color:#6b7280">توابل وأعشاب وزيوت طبيعية</p>${s
+            ? `<button type="button" class="main" data-k="account">أهلاً ${escapeHtml(s.name)} — حسابي</button>`
+            : '<button type="button" class="main" data-k="login">تسجيل الدخول</button><button type="button" data-k="new">إنشاء حساب</button>'}</div>
+            <h3 style="font-size:19px;font-weight:800;margin:20px 4px 10px">الإعدادات</h3><div class="list">${row('account', 'truck', 'تتبع الطلب')}${row('push', 'bell', 'الإشعارات')}${row('offers', 'offer', 'العروض')}${row('recipes', 'pot', 'وصفات')}${row('share', 'share', 'شارك التطبيق')}${row('call', 'phone', 'اتصل بنا', 'tel:' + phone)}${row('wa', 'chat', 'واتساب', 'https://wa.me/2' + phone)}</div></div>`;
+          page.onclick = async (e) => {
+            const k = e.target.closest('[data-k]')?.dataset.k;
+            if (k === 'login' || k === 'new') openAccount(k);
+            else if (k === 'account') openAccount();
+            else if (k === 'push') { if (getSession()) enablePush(); else { showToast('سجّل دخول الأول'); openAccount('login'); } }
+            else if (k === 'offers' || k === 'recipes') { closeMe(); mark('homeBtn'); location.hash = k; }
+            else if (k === 'share') {
+              try {
+                if (navigator.share) await navigator.share({ title: document.title, url: location.origin });
+                else { await navigator.clipboard.writeText(location.origin); showToast('اتنسخ الرابط'); }
+              } catch (err) {}
+            }
+          };
+          document.body.appendChild(page);
+        }
+
+        $('homeBtn').onclick = () => { goStore(); mark('homeBtn'); activeCategory = 'all'; renderProducts(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        $('catsBtn').onclick = () => { goStore(); mark('catsBtn'); setTimeout(() => $('lookBox')?.querySelector('[data-c]')?.parentElement.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); };
+        $('cartNavBtn').onclick = () => $('openCartBtn').click();
+        $('favBtn').onclick = () => showFavs(false);
+        $('meBtn').onclick = () => { mark('meBtn'); showMe(); };
+        // نحدّث الصفحة بعد الدخول أو الخروج
+        $('accClose').addEventListener('click', () => { if ($('me')) showMe(); });
+        mark('homeBtn');
+      }
+      async function initTheme() {
+        buildBottomNav();
         window.addEventListener('hashchange', route);
-        document.getElementById('offersBtn').onclick = () => { location.hash = 'offers'; };
         applyTheme(readJson('salsabeel_theme', {}));
         window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.theme) { applyTheme(e.data.theme); renderProducts(); } });
         renderProducts(); loadRatings(); route();
@@ -3245,8 +3326,8 @@
         box.className = 'absolute inset-0 bg-white/95 z-10 p-3 flex flex-col justify-center gap-3';
         const opts = [[0.125, '1/8 كيلو'], [0.25, '1/4 كيلو'], [0.5, '1/2 كيلو'], [1, '1 كيلو']];
         box.innerHTML = `<button type="button" data-x class="absolute top-2 left-3 font-bold">Close ✕</button>
-          ${loose ? `<label class="text-center font-extrabold">الوزن:<select class="w-full mt-2 p-3 rounded-xl border border-slate-300 bg-white"><option value="">الكمية</option>${opts.map(([v, n]) => `<option value="${v}">${n} — ${Math.round(item.price * v * 100) / 100} ج</option>`).join('')}</select></label>` : ''}
-          <input type="number" min="1" placeholder="${loose ? 'المبلغ بالجنية' : 'المبلغ بالجنيه'}" class="w-full p-2 rounded-xl border border-slate-300 text-center">
+          ${loose ? `<label class="text-center font-extrabold">الوزن:<select class="w-full mt-2 p-3 rounded-xl border border-slate-300 bg-white"><option value="">تحديد أحد الخيارات</option>${opts.map(([v, n]) => `<option value="${v}">${n} — ${Math.round(item.price * v * 100) / 100} ج</option>`).join('')}</select></label>` : ''}
+          <input type="number" min="1" placeholder="${loose ? 'أو اكتب مبلغ بالجنيه' : 'المبلغ بالجنيه'}" class="w-full p-2 rounded-xl border border-slate-300 text-center">
           <div class="flex rounded-xl overflow-hidden bg-emerald-700 text-white font-extrabold"><div class="flex items-center bg-emerald-800"><button type="button" data-n="-1" class="px-3 py-3">-</button><b>1</b><button type="button" data-n="1" class="px-3 py-3">+</button></div><button type="button" data-add class="flex-1 text-sm">إضافة إلى السلة</button></div>`;
         let n = 1;
         box.onclick = (e) => {
