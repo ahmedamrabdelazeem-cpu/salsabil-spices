@@ -3581,18 +3581,6 @@ if (!localStorage.getItem('isOwner')) document.getElementById('ownerModeToggleBt
 @keyframes drawer{from{transform:translateX(-100%)}}
 body #announceBar{background:linear-gradient(90deg,#8a5a0e 0%,#c8962a 22%,#f1cd63 40%,#fff6c4 50%,#f1cd63 60%,#c8962a 78%,#8a5a0e 100%)!important;border:0!important;border-radius:0!important;margin:0!important;box-shadow:none!important}
 body #announceBar,body #announceBar *{color:#4a1022!important;font-weight:800}
-header img[alt="لوجو سلسبيل"]{transition:transform .25s}
-body.scrolled header img[alt="لوجو سلسبيل"]{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%)}
-body.scrolled #storeTitleDisplay{visibility:hidden}
 </style>
-<script>
-// اللوجو يتوسط الرأس مع النزول
-(() => {
-  const logo = document.querySelector('header img[alt="لوجو سلسبيل"]');
-  if (!logo) return;
-  logo.closest('header').firstElementChild.style.position = 'relative';
-  addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 150), { passive: true });
-})();
-</script>
 </body>
 </html>
