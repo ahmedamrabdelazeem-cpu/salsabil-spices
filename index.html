@@ -31,12 +31,12 @@
     .animate-cart-pop { animation: cartPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
   </style>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#701a32" />
+  <meta name="theme-color" content="#6e1f35" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>#quickWhatsappBtn, #sendWhatsappOrderBtn { display: none !important; }
   [data-action="wt"] { transition: transform .1s; }
-  [data-action="wt"]:active { transform: scale(.88); background: #701a32; color: #fff; }</style>
-  <style>:root{--brand:#701a32}</style>
+  [data-action="wt"]:active { transform: scale(.88); background: #6e1f35; color: #fff; }</style>
+  <style>:root{--brand:#6e1f35}</style>
   <style id="themeCss"></style>
   <link rel="preconnect" href="https://ugusahaucfooqzgewxbf.supabase.co" />
   <style>.pcard{content-visibility:auto;contain-intrinsic-size:auto 420px}</style>
@@ -1587,6 +1587,7 @@
               </div>
             `;
           }
+          if (item.image) { const pic = new Image(); pic.src = item.image; pic.alt = ''; pic.style.cssText = 'width:52px;height:52px;object-fit:contain;border-radius:10px;background:#fff;flex:none'; row.prepend(pic); }
           cartItemsList.appendChild(row);
         });
       }
@@ -2081,7 +2082,7 @@
         flyer.style.background = '#047857';
         flyer.style.color = '#ffffff';
         flyer.style.fontSize = '18px';
-        flyer.style.border = '2px solid #fbbf24';
+        flyer.style.border = '2px solid #e8c4b8';
 
         if (item && item.image) {
           const img = document.createElement('img');
@@ -3134,7 +3135,8 @@
       // الثيم
       let theme = {};
       function applyTheme(th) {
-        theme = th || {};
+        setTimeout(() => renderExtras(theme));
+        theme = JSON.parse(JSON.stringify(th || {}).replace(/#701a32|#04303a/gi, '#6e1f35'));
         const v = theme, $ = (id) => document.getElementById(id), header = document.querySelector('header');
         const hero = $('shopNowBtn').closest('section'), img = hero.querySelector('img');
         const logo = header.querySelector('img[alt="لوجو سلسبيل"]'), name = $('storeTitleDisplay'), h2 = hero.querySelector('h2');
@@ -3143,8 +3145,8 @@
         const css = (sel, prop, val, unit = '') => (val || val === 0) && val !== '' ? `${sel}{${prop}:${val}${unit}!important}` : '';
         const grid = '#productGrid';
         $('themeCss').textContent = [
-          `:root{--brand:${v.brand || '#701a32'}}`,
-          css('body', 'background', v.bg && v.bg !== '#ffffff' ? v.bg : '#fbf6ea'), css('body', 'color', v.text), css('body,button,input', 'font-family', `'${v.font || 'Tajawal'}',sans-serif`), css('h1,h2', 'font-family', "'El Messiri',sans-serif"),
+          `:root{--brand:${v.brand || '#6e1f35'}}`,
+          css('body', 'background', v.bg && v.bg !== '#ffffff' ? v.bg : '#fbf5ef'), css('body', 'color', v.text), css('body,button,input', 'font-family', `'${v.font || 'Tajawal'}',sans-serif`), css('h1,h2', 'font-family', "'El Messiri',sans-serif"),
           css('html', 'font-size', v.size, 'px'),
           css('header', 'background', v.headerBg), css('header,header h1', 'color', v.headerText),
           v.sticky ? 'header{position:sticky;top:0;z-index:30}' : '',
@@ -3161,9 +3163,12 @@
           css('section:has(#shopNowBtn)', 'height', v.heroHeight, 'px'), css('section:has(#shopNowBtn) h2', 'font-size', v.titleSize, 'px'),
           '@keyframes swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}',
           // لون لكل قسم، وزعفراني للعروض
-          ...Object.entries({ 'البقالة': '#8a5a2b', 'البقوليات': '#8c6d1f', 'البهارات والتوابل': '#b4471f', 'مستلزمات الحلويات': '#a83e6c', 'الأعشاب الطبية': '#3f6b2a', 'الزيوت العطرية': '#0f6e6a', 'السرجة': '#9a6200', 'الأعلاف': '#66702a', 'البلح والياميش': '#6b3a1e', 'المشروبات': '#a31d3d', 'البخور': '#5b3f8c', 'مستحضرات التجميل': '#a8485a' })
+          ...Object.entries({ 'البقالة': '#2e2326', 'البقوليات': '#b5673c', 'البهارات والتوابل': '#a4552e', 'مستلزمات الحلويات': '#8f3049', 'الأعشاب الطبية': '#8f3049', 'الزيوت العطرية': '#6e1f35', 'السرجة': '#b5673c', 'الأعلاف': '#2e2326', 'البلح والياميش': '#a4552e', 'المشروبات': '#8f3049', 'البخور': '#6e1f35', 'مستحضرات التجميل': '#b5673c' })
             .map(([c, color]) => `#productGrid h2[data-cat="${c}"]{background:${color}!important;color:#fff!important}[data-c="${c}"]{background:color-mix(in srgb,${color} 13%,#fff);border-color:${color};color:${color};font-weight:800}`),
-          '.pcard s+span{background:#f2b63d!important;color:#3a2300!important}',
+          '.pcard s+span{background:#b5673c!important;color:#fff!important}',
+          // ألوان الهوية: البرتقالي للعداد والأزرار المهمة
+          '#botBadge{background:#b5673c;color:#fff}#botNav button.on::before{background:#b5673c}#shopNowBtn,#promoBtn{background:#b5673c!important}',
+          '#cd b,#cd strong,[class*="text-amber"],[class*="text-yellow"]{color:#e8c4b8!important}',
           v.css || ''
         ].join('\n');
         hero.style.display = v.hideHero ? 'none' : '';
@@ -3215,7 +3220,7 @@
 #botNav button.on{color:var(--brand)}
 #botNav button.on::before{content:'';position:absolute;top:2px;width:30px;height:4px;border-radius:4px;background:var(--brand)}
 #botNav svg{width:25px;height:25px}#botNav button.on svg{stroke-width:2.6}
-#botBadge{position:absolute;top:6px;right:calc(50% - 20px);min-width:18px;border-radius:99px;background:#fbbf24;color:#111;font-size:11px;font-weight:800;text-align:center}
+#botBadge{position:absolute;top:6px;right:calc(50% - 20px);min-width:18px;border-radius:99px;background:#e8c4b8;color:#111;font-size:11px;font-weight:800;text-align:center}
 #me{position:fixed;inset:0;z-index:46;overflow-y:auto;background:#fff;color:#111;padding:16px 16px 110px}
 #me>div{max-width:560px;margin:auto}
 #me .top{background:color-mix(in srgb,var(--brand) 9%,#fff);border-radius:26px;padding:20px}
@@ -3276,6 +3281,20 @@
           const st = { out: 'خرج للتوصيل', new: 'تم الطلب', confirmed: 'تم التأكيد والتجهيز', delivered: 'تم التسليم', cancelled: 'ملغي' };
           box.innerHTML = rows.map((o) => `<div class="list" style="padding:14px;margin-bottom:14px"><p style="font-weight:800">${new Date(o.created_at).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><small>${st[o.status] || ''}</small>${track(o)}${(o.items || []).map(line).join('')}<p style="display:flex;justify-content:space-between;font-weight:800;padding-top:10px"><span>الإجمالي</span><span>${Number(o.total)} ج.م</span></p></div>`).join('') || 'مفيش طلبات لسه';
         }
+        function showFavPage() {
+          const box = sheet('المفضلة'), list = products.filter((p) => getFavs().includes(p.name));
+          box.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
+          box.innerHTML = list.map((p) => `<div style="background:#fff;border:1px solid #e8c4b8;border-radius:16px;padding:10px;text-align:center">${p.image ? `<img src="${escapeHtml(p.image)}" alt="" style="width:100%;height:120px;object-fit:contain">` : '<div style="font-size:64px;line-height:120px">🌿</div>'}<b style="display:block">${escapeHtml(p.name)}</b><small>${p.price} ج.م / ${escapeHtml(p.unit)}</small><button type="button" data-add="${p.id}" class="bg-emerald-700 text-white font-bold" style="width:100%;margin-top:8px;padding:8px;border-radius:10px">أضف للسلة</button></div>`).join('') || '<p>لسه ماضفتش حاجة للمفضلة</p>';
+          box.onclick = (e) => {
+            const p = products.find((x) => x.id === Number(e.target.dataset.add));
+            if (!p) return;
+            const c = cart[p.id];
+            if (p.byAmount && /كجم|كيلو/.test(p.unit)) { const kg = ((c && c.kg) || 0) + 1; cart[p.id] = { type: 'amount', value: p.price * kg, kg, label: weightName(kg) }; }
+            else if (p.byAmount) cart[p.id] = { type: 'amount', value: p.price };
+            else cart[p.id] = { type: 'qty', value: ((c && c.value) || 0) + 1 };
+            updateCartSummary(); renderProducts(); showToast('اتضاف للسلة: ' + p.name);
+          };
+        }
         const openAccount = (mode) => { $('accountBtn').click(); if (mode) setAccMode(mode); };
         function showMe() {
           closeMe();
@@ -3310,7 +3329,7 @@
         $('homeBtn').onclick = () => { goStore(); mark('homeBtn'); activeCategory = 'all'; renderProducts(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
         $('catsBtn').onclick = () => { mark('catsBtn'); showCats(); };
         $('cartNavBtn').onclick = () => $('openCartBtn').click();
-        $('favBtn').onclick = () => showFavs(false);
+        $('favBtn').onclick = () => { mark('favBtn'); showFavPage(); };
         $('meBtn').onclick = () => { mark('meBtn'); showMe(); };
         // نحدّث الصفحة بعد الدخول أو الخروج
         $('accClose').addEventListener('click', () => { if ($('me')) showMe(); });
@@ -3335,9 +3354,45 @@
     updateCartSummary();
   };
       }
+      // آراء العملاء والتوقيع آخر الصفحة
+      function renderExtras(v) {
+        let box = document.getElementById('extras');
+        if (!box) { box = document.createElement('div'); box.id = 'extras'; }
+        document.body.appendChild(box);
+        const cards = String(v.reviews || '').split('\n').map((l) => l.split('|')).filter((p) => p.length >= 3 && p[2].trim()).map(([name, stars, ...text]) => {
+          const n = Math.min(5, Math.max(1, parseInt(stars, 10) || 5));
+          return `<div style="background:#fff;border:1px solid #e8c4b8;border-radius:16px;padding:14px"><div style="color:#b5673c;font-size:18px">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</div><p style="margin:6px 0">${escapeHtml(text.join('|'))}</p><b>${escapeHtml(name)}</b></div>`;
+        }).join('');
+        const mail = escapeHtml(String(v.devEmail || '').trim());
+        box.innerHTML = (cards ? `<section style="max-width:700px;margin:auto;padding:20px 12px"><h2 style="text-align:center;font-size:22px;font-weight:800;color:var(--brand);margin-bottom:12px">آراء عملائنا</h2><div style="display:grid;gap:10px">${cards}</div></section>` : '')
+          + `<div style="background:var(--brand);color:#fff;text-align:center;font-size:13px;padding:18px 12px 110px">${mail ? `<p>تم التطوير بواسطة <a href="mailto:${mail}" style="text-decoration:underline">${mail}</a></p>` : ''}<p>حقوق النشر © 2027 جميع الحقوق محفوظة - عطارة سلسبيل</p></div>`;
+      }
+      // البحث يختفي مع النزول ويفضل أيقونة على الجنب
+      function buildSearchHide() {
+        const input = document.getElementById('searchInput'), row = input.closest('.border-b');
+        const btn = document.createElement('button');
+        btn.id = 'searchFab'; btn.type = 'button'; btn.textContent = '🔍'; btn.setAttribute('aria-label', 'بحث');
+        btn.style.cssText = 'position:fixed;left:12px;top:45%;z-index:44;width:46px;height:46px;border-radius:50%;background:var(--brand);box-shadow:0 4px 14px #0004;display:none';
+        document.body.appendChild(btn);
+        // الصف بيتشال من الرأس، ومكانه بيفضل محجوز عشان الصفحة ماتنطش
+        const show = (on) => {
+          const stack = document.getElementById('topStack') || row.closest('header');
+          if (on) { row.style.display = ''; stack.style.marginBottom = ''; }
+          else if (row.style.display !== 'none') { const h = row.offsetHeight; row.style.display = 'none'; stack.style.marginBottom = h + 'px'; }
+          btn.style.display = on ? 'none' : '';
+        };
+        let last = scrollY;
+        addEventListener('scroll', () => {
+          if (Math.abs(scrollY - last) < 8) return;
+          if (document.activeElement !== input) show(scrollY < last || scrollY < 150);
+          last = scrollY;
+        }, { passive: true });
+        btn.onclick = () => { show(true); input.focus({ preventScroll: true }); };
+      }
       async function initTheme() {
         buildBottomNav();
         buildPromo();
+        buildSearchHide();
         window.addEventListener('hashchange', route);
         applyTheme(readJson('salsabeel_theme', {}));
         window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.theme) { applyTheme(e.data.theme); renderProducts(); } });
@@ -3414,12 +3469,12 @@
         const wrap = document.getElementById('categoryScrollWrap'); if (wrap) wrap.style.display = 'none';
         let box = document.getElementById('lookBox');
         if (!box) { box = document.createElement('div'); box.id = 'lookBox'; box.className = 'max-w-6xl mx-auto px-3 space-y-3 py-3'; (document.getElementById('bannerBlock') || hero).after(box); }
-        const lantern = (x, len, d) => `<div style="position:absolute;top:0;right:${x}%;transform-origin:top;animation:swing 3s ease-in-out ${d}s infinite alternate"><svg width="30" height="${len + 52}" viewBox="0 0 30 ${len + 52}"><path d="M15 0V${len}" stroke="#d4a437" stroke-width="1.5"/><g transform="translate(0 ${len})" fill="#d4a437"><path d="M15 0l9 12H6z"/><path d="M6 13h18l4 14-4 14H6L2 27z"/><path d="M10 17h10l3 10-3 10H10L7 27z" fill="#fff3b0"/><path d="M9 42h12l-3 8h-6z"/></g></svg></div>`;
-        const days = theme.hideDeco ? '' : `<div aria-hidden="true" style="position:relative;height:110px;overflow:hidden;background:linear-gradient(#1b0b2e,#3b1140);border-radius:18px">${[4, 17, 30, 66, 79, 92].map((x, i) => lantern(x, i % 2 ? 34 : 12, i * 0.3)).join('')}<p style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f7d674;font-size:24px;font-weight:800">🌙 رمضان كريم ✨</p></div>`;
+        const lantern = (x, len, d) => `<div style="position:absolute;top:0;right:${x}%;transform-origin:top;animation:swing 3s ease-in-out ${d}s infinite alternate"><svg width="20" height="${(len + 52) * 2 / 3}" viewBox="0 0 30 ${len + 52}"><path d="M15 0V${len}" stroke="#b5673c" stroke-width="1.5"/><g transform="translate(0 ${len})" fill="#b5673c"><path d="M15 0l9 12H6z"/><path d="M6 13h18l4 14-4 14H6L2 27z"/><path d="M10 17h10l3 10-3 10H10L7 27z" fill="#e8c4b8"/><path d="M9 42h12l-3 8h-6z"/></g></svg></div>`;
+        const days = theme.hideDeco ? '' : `<div aria-hidden="true" style="position:relative;height:110px;overflow:hidden;background:linear-gradient(#6e1f35,#8f3049);border-radius:18px">${[4, 17, 30, 66, 79, 92].map((x, i) => lantern(x, i % 2 ? 34 : 12, i * 0.3)).join('')}<p style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e8c4b8;font-size:24px;font-weight:800">🌙 رمضان كريم ✨</p>${Array.from({ length: 18 }, (_, i) => `<span style="position:absolute;top:${(i * 37) % 88}%;right:${(i * 23 + 5) % 96}%;color:#e8c4b8;font-size:${7 + (i % 3) * 3}px;opacity:.8">✦</span>`).join('')}</div>`;
         const feats = (theme.features || 'جودة أعلى|وأسعار أقل\nتعبئة طازجة|أول بأول\nتوصيل للبيت|لحد باب البيت\nادفع كاش|أو تحويل\nعروض كل أسبوع|خصومات بتتجدد\nمن الطبيعة|أعشاب وتوابل وزيوت').split('\n').filter(Boolean);
         const cats = CATEGORIES.filter((c) => c.id !== 'all');
         box.innerHTML = `${days}
-          ${theme.hideCount ? '' : `<div style="background:linear-gradient(120deg,#0f1f3d,#24497a)" class="rounded-2xl p-4 text-white text-center space-y-3"><h2 class="text-2xl font-extrabold">🌙 فاضل على رمضان</h2><div id="cd" class="grid grid-cols-4 gap-2 max-w-sm mx-auto"></div><button type="button" id="ramBtn" style="background:#f3c75a;color:#14233f" class="px-6 py-3 rounded-full font-extrabold">اطلب طلبات رمضان دلوقتي</button></div>`}
+          ${theme.hideCount ? '' : `<div style="background:linear-gradient(120deg,#6e1f35,#8f3049)" class="rounded-2xl p-4 text-white text-center space-y-3"><div aria-hidden="true" style="display:flex;justify-content:space-between;margin:-16px -6px 0">${Array.from({ length: 17 }, (_, i) => `<span style="width:14px;height:${i % 2 ? 12 : 18}px;background:${['#b5673c', '#e8c4b8', '#fbf5ef'][i % 3]};clip-path:polygon(0 0,100% 0,50% 100%)"></span>`).join('')}</div><h2 class="text-2xl font-extrabold">✦ 🌙 فاضل على رمضان ✦</h2><div id="cd" class="grid grid-cols-4 gap-2 max-w-sm mx-auto"></div><button type="button" id="ramBtn" style="background:#b5673c;color:#fff" class="px-6 py-3 rounded-full font-extrabold">اطلب طلبات رمضان دلوقتي</button></div>`}
           ${theme.hideFeats ? '' : `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 border border-slate-200 rounded-2xl p-2">${feats.map((f, i) => { const [a, b] = f.split('|'); return `<div class="text-center text-xs"><div class="text-xl">${['✅', '🫙', '🚚', '💵', '🏷️', '🌿'][i % 6]}</div><b>${escapeHtml(a)}</b><br><span class="text-slate-500">${escapeHtml(b || '')}</span></div>`; }).join('')}</div>`}
           <h2 class="text-center font-extrabold text-lg text-emerald-800">الأقسام</h2>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${cats.map((c) => `<button type="button" data-c="${escapeHtml(c.id)}" class="flex flex-col items-center gap-1 p-2 rounded-2xl border border-slate-200 bg-white">${theme['cat:' + c.id] ? `<img src="${escapeHtml(theme['cat:' + c.id])}" alt="" class="w-16 h-16 rounded-xl object-cover">` : `<span class="text-4xl h-16 flex items-center">${c.icon || '🌿'}</span>`}<span class="text-xs font-bold">${escapeHtml(c.id)}</span></button>`).join('')}<button type="button" data-c="all" class="col-span-full py-3 rounded-full bg-emerald-700 text-white font-extrabold">كل المنتجات</button></div>`;
@@ -3428,7 +3483,7 @@
         const tick = () => {
           const el = document.getElementById('cd'); if (!el) return;
           const s = Math.max(0, Math.floor((new Date((theme.ramadan || '2027-02-08') + 'T00:00:00') - Date.now()) / 1000));
-          el.innerHTML = s ? [[s / 86400, 'يوم'], [(s % 86400) / 3600, 'ساعة'], [(s % 3600) / 60, 'دقيقة'], [s % 60, 'ثانية']].map(([v, n]) => `<div class="rounded-xl border border-white/20 py-2"><b class="text-2xl" style="color:#f7d674">${Math.floor(v).toLocaleString('ar-EG')}</b><br><small>${n}</small></div>`).join('') : '<p class="col-span-4 text-xl font-extrabold">رمضان كريم 🌙</p>';
+          el.innerHTML = s ? [[s / 86400, 'يوم'], [(s % 86400) / 3600, 'ساعة'], [(s % 3600) / 60, 'دقيقة'], [s % 60, 'ثانية']].map(([v, n]) => `<div class="rounded-xl border border-white/20 py-2"><b class="text-2xl" style="color:#e8c4b8">${Math.floor(v).toLocaleString('ar-EG')}</b><br><small>${n}</small></div>`).join('') : '<p class="col-span-4 text-xl font-extrabold">رمضان كريم 🌙</p>';
         };
         clearInterval(countdownTimer); tick(); countdownTimer = setInterval(tick, 1000);
       }
@@ -3483,7 +3538,7 @@
     <div id="accInfo" class="hidden text-sm space-y-2"></div>
   </div>
 </div>
-<button id="installBtn" type="button" style="display:none;position:fixed;bottom:88px;left:12px;z-index:40;background:#701a32;color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;box-shadow:0 4px 12px #0004">📲 ثبّت التطبيق</button>
+<button id="installBtn" type="button" style="display:none;position:fixed;bottom:88px;left:12px;z-index:40;background:#6e1f35;color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;box-shadow:0 4px 12px #0004">📲 ثبّت التطبيق</button>
 <script>
   let installEvent = null;
   const installBtn = document.getElementById('installBtn');
@@ -3513,6 +3568,31 @@ document.addEventListener('click', (e) => {
   box.onclick = () => box.remove();
   document.body.appendChild(box);
 }, true);
+</script>
+<script>
+// زرار إدارة المتجر يظهر لصاحب المحل بس (بعد الدخول من admin.html)
+if (!localStorage.getItem('isOwner')) document.getElementById('ownerModeToggleBtn').style.display = 'none';
+</script>
+<style>
+#copyOrderBtn,#footerCallLink{display:none!important}
+#shareOrderBtn{background:#8f3049!important}
+#cartModal{align-items:stretch!important;justify-content:flex-end!important;padding:0!important}
+#cartModal>div{width:90%!important;max-width:420px!important;height:100%!important;max-height:100%!important;border-radius:0 22px 22px 0!important;animation:drawer .3s ease-out!important}
+@keyframes drawer{from{transform:translateX(-100%)}}
+body #announceBar{background:linear-gradient(90deg,#8a5a0e 0%,#c8962a 22%,#f1cd63 40%,#fff6c4 50%,#f1cd63 60%,#c8962a 78%,#8a5a0e 100%)!important;border:0!important;border-radius:0!important;margin:0!important;box-shadow:none!important}
+body #announceBar,body #announceBar *{color:#4a1022!important;font-weight:800}
+header img[alt="لوجو سلسبيل"]{transition:transform .25s}
+body.scrolled header img[alt="لوجو سلسبيل"]{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%)}
+body.scrolled #storeTitleDisplay{visibility:hidden}
+</style>
+<script>
+// اللوجو يتوسط الرأس مع النزول
+(() => {
+  const logo = document.querySelector('header img[alt="لوجو سلسبيل"]');
+  if (!logo) return;
+  logo.closest('header').firstElementChild.style.position = 'relative';
+  addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 150), { passive: true });
+})();
 </script>
 </body>
 </html>

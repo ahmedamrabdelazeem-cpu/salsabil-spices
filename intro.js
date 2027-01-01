@@ -3,18 +3,18 @@ if(window.top!==window || sessionStorage.getItem('introSeen')) return;
 const music=new Audio('intro.mp3'); music.preload='auto';
 const css=document.createElement('style');
 css.textContent=`
-#intro{position:fixed;inset:0;z-index:100000;overflow:hidden;direction:rtl;text-align:center;color:#fff;background:radial-gradient(circle at 50% 38%,#6b2347,#23092c 45%,#07030f);transition:clip-path 1.1s cubic-bezier(.7,0,.2,1),opacity 1.1s;clip-path:circle(150% at 50% 38%)}
+#intro{position:fixed;inset:0;z-index:100000;overflow:hidden;direction:rtl;text-align:center;color:#fff;background:radial-gradient(circle at 50% 38%,#8f3049,#6e1f35 45%,#24101a);transition:clip-path 1.1s cubic-bezier(.7,0,.2,1),opacity 1.1s;clip-path:circle(150% at 50% 38%)}
 #intro.open{clip-path:circle(0 at 50% 38%);opacity:.3}
 #intro canvas{position:absolute;inset:0;width:100%;height:100%}
 #intro .lan{position:absolute;top:0;transform-origin:50% 0;animation:drop .8s cubic-bezier(.3,1.5,.5,1) both,sway 2.6s 1.2s ease-in-out infinite alternate}
 #intro .flags{position:absolute;top:0;left:0;width:100%;height:90px;animation:drop .9s both}
 #intro .txt{position:absolute;left:0;right:0;top:calc(38% + min(120px,15vh) + 16px);padding:0 16px}
-#intro h1{margin:0;font-size:38px;color:#f7d674;animation:up .6s 2.9s both}
+#intro h1{margin:0;font-size:38px;color:#fff;animation:up .6s 2.9s both}
 #intro p{margin:10px 0;font-size:18px;animation:up .6s 3.2s both}
-#intro .frame{display:inline-block;padding:12px 26px;border:2px solid #f4c65a;outline:1px solid #f4c65a;outline-offset:5px;border-radius:18px;background:linear-gradient(#4a123099,#1c0724cc);animation:up .6s 2.6s both}
+#intro .frame{display:inline-block;padding:12px 26px;border:2px solid #b5673c;outline:1px solid #b5673c;outline-offset:5px;border-radius:18px;background:linear-gradient(#8f304999,#6e1f35cc);animation:up .6s 2.6s both}
 #intro .gun{position:absolute;bottom:18px;left:2%;width:170px;animation:roll .6s ease-out both}
 #intro .barrel{animation:kick .5s .7s,kick2 .5s 2.1s,kick3 .5s 4.2s}
-#intro .skip{position:absolute;bottom:30px;right:20px;background:#0006;border:1px solid #f4c65a;color:#f4c65a;border-radius:20px;padding:8px 24px;font:inherit}
+#intro .skip{position:absolute;bottom:30px;right:20px;background:#0006;border:1px solid #b5673c;color:#b5673c;border-radius:20px;padding:8px 24px;font:inherit}
 @keyframes drop{from{transform:translateY(-110%)}}
 @keyframes sway{from{transform:rotate(0)}to{transform:rotate(6deg)}}
 @keyframes up{from{opacity:0;transform:translateY(30px)}}
@@ -35,7 +35,7 @@ const lantern=(i,glass,h,pos,w)=>`<svg class="lan" style="${pos};width:${w}px;an
 <path d="M16 50L7 76L20 116H60L73 76L64 50Z" fill="url(#gl${i})"/><path fill="none" d="M30 50L25 76L32 116M50 50L55 76L48 116M7 76H73M25 76Q40 52 55 76Q40 102 25 76"/>
 <path d="M16 116H64L56 130H24Z" fill="url(#br${i})"/><path d="M28 130L40 148L52 130Z" fill="url(#br${i})"/></g></svg>`;
 // زينة ورق خيامية
-const flags=`<svg class="flags" viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M0 4Q100 55 200 14T400 4" fill="none" stroke="#e8c77a"/>${Array.from({length:19},(_,k)=>{const t=(k%10)/10+.05,left=k<10,y=left?4*(1-t)**2+110*t*(1-t)+14*t*t:14*(1-t)**2-54*t*(1-t)+4*t*t,X=(left?0:200)+200*t;return `<path d="M${X-9} ${y}h18l-9 24z" fill="${['#c22b2b','#1f7a8c','#f2b63d','#3f7d3a'][k%4]}"/>`;}).join('')}</svg>`;
+const flags=`<svg class="flags" viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M0 4Q100 55 200 14T400 4" fill="none" stroke="#e8c77a"/>${Array.from({length:19},(_,k)=>{const t=(k%10)/10+.05,left=k<10,y=left?4*(1-t)**2+110*t*(1-t)+14*t*t:14*(1-t)**2-54*t*(1-t)+4*t*t,X=(left?0:200)+200*t;return `<path d="M${X-9} ${y}h18l-9 24z" fill="${['#b5673c','#8f3049','#b5673c','#e8c4b8'][k%4]}"/>`;}).join('')}</svg>`;
 const wheel=(cx)=>`<g transform="translate(${cx} 98)"><circle r="27" fill="none" stroke="#8a5528" stroke-width="8"/><circle r="31" fill="none" stroke="#2b2b30" stroke-width="3"/><path d="M-26 0H26M0-26V26M-18-18L18 18M-18 18L18-18" stroke="#a96c34" stroke-width="4"/><circle r="7" fill="#d9a441"/></g>`;
 const gun=`<svg class="gun" viewBox="0 0 190 135"><defs><linearGradient id="iron" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9a9aa6"/><stop offset=".4" stop-color="#3b3b45"/><stop offset="1" stop-color="#101015"/></linearGradient></defs>
 <g class="barrel"><g transform="rotate(-28 75 80)"><path d="M30 62Q20 78 30 96L165 88V70Z" fill="url(#iron)"/><rect x="160" y="66" width="16" height="26" rx="3" fill="url(#iron)"/><path d="M60 63V95M120 67V92" stroke="#d9a441" stroke-width="6"/></g></g>
@@ -43,7 +43,7 @@ const gun=`<svg class="gun" viewBox="0 0 190 135"><defs><linearGradient id="iron
 
 const d=document.createElement('div');
 d.id='intro';
-d.innerHTML=`<canvas></canvas>${flags}${lantern(0,'#a3122f',70,'left:3%',66)}${lantern(1,'#0f6e6a',20,'left:23%',46)}${lantern(2,'#5b2d8c',35,'right:23%',46)}${lantern(3,'#a3122f',90,'right:3%',66)}
+d.innerHTML=`<canvas></canvas>${flags}${lantern(0,'#b5673c',70,'left:3%',66)}${lantern(1,'#8f3049',20,'left:23%',46)}${lantern(2,'#b5673c',35,'right:23%',46)}${lantern(3,'#b5673c',90,'right:3%',66)}
 <div class="txt"><div class="frame"><h1>عطارة سلسبيل</h1><p>🌙 نورتنا.. ورمضان كريم مقدمًا</p></div></div>${gun}`;
 document.body.appendChild(d);
 
@@ -84,7 +84,7 @@ const drawLogo=(s)=>{
   if(!parts.length||s>3.6){
     x.drawImage(whole,LX,LY,LW,LH);
     // لمعة دهب بتعدي على اللوجو
-    const k=((s-3.6)%1.8)/.9; if(k<1){const X=LX-LW+k*LW*3,gr=x.createLinearGradient(X,LY,X+50,LY+30);gr.addColorStop(0,'#f4c65a00');gr.addColorStop(.5,'#f4c65a');gr.addColorStop(1,'#f4c65a00');
+    const k=((s-3.6)%1.8)/.9; if(k<1){const X=LX-LW+k*LW*3,gr=x.createLinearGradient(X,LY,X+50,LY+30);gr.addColorStop(0,'#b5673c00');gr.addColorStop(.5,'#b5673c');gr.addColorStop(1,'#b5673c00');
       sh.width=LW*R;sh.height=LH*R;const q=sh.getContext('2d');q.drawImage(whole,0,0,sh.width,sh.height);q.globalCompositeOperation='source-in';q.setTransform(R,0,0,R,-LX*R,-LY*R);q.fillStyle=gr;q.fillRect(LX,LY,LW,LH);x.drawImage(sh,LX,LY,LW,LH);}
     return;
   }
@@ -101,7 +101,7 @@ const fire=()=>{
   for(let i=0;i<9;i++) smoke.push({x:mx,y:my,vx:Math.random()*4,vy:-Math.random()*3,r:8+Math.random()*10,a:.6});
   const bx=W*(.35+Math.random()*.3),by=H*.2;
   for(let i=0;i<70;i++){const a=Math.random()*6.28,s=Math.random()*7+1,m=i<20;
-    sparks.push({x:m?mx:bx,y:m?my:by,vx:m?Math.random()*11:Math.cos(a)*s,vy:m?-Math.random()*11:Math.sin(a)*s,a:1,c:['#ffe08a','#ff8a2a','#fff','#ff4d5e'][i%4]});}
+    sparks.push({x:m?mx:bx,y:m?my:by,vx:m?Math.random()*11:Math.cos(a)*s,vy:m?-Math.random()*11:Math.sin(a)*s,a:1,c:['#b5673c','#b5673c','#fff','#e8c4b8'][i%4]});}
   navigator.userActivation?.hasBeenActive && navigator.vibrate?.(80);
 };
 const draw=(t)=>{
